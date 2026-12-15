@@ -38,6 +38,37 @@ export const Route = createLazyFileRoute("/")({
 	component: LandingPage,
 });
 
+/**
+ * Hero copy, as two competing positions rather than one sentence.
+ *
+ * `trail` sells the record: the thing no local competitor runs its homepage on,
+ * and the one claim Invoicly can defend without overreaching.
+ * `pending` sells the outcome the market actually buys ("getting paid faster"),
+ * using the buyer's own word from public r/Nigeria threads.
+ *
+ * To run the other one, change ACTIVE_HERO. Nothing else moves. The route
+ * <title> in `index.tsx` is deliberately left alone: it already matches `trail`,
+ * and if `pending` wins the title should be rewritten with it, not before.
+ */
+const HERO_COPY = {
+	trail: {
+		eyebrow: "For Nigerian businesses that invoice other businesses",
+		line1: "Send the bill.",
+		line2: "Track the trail.",
+		sub: "Invoicly keeps the invoice, the client, the reminder and the payment in one workspace, so \u201cwhich customers have paid?\u201d has an answer any day, not only when you go digging.",
+	},
+	pending: {
+		eyebrow: "For Nigerian businesses that invoice other businesses",
+		line1: "Get your money out",
+		line2: "of \u201cpending\u201d.",
+		sub: "The invoice, the client and its payment status stay in one place, so you can see what is still outstanding and who to follow up with.",
+	},
+} as const;
+
+const ACTIVE_HERO: keyof typeof HERO_COPY = "trail";
+
+const HERO = HERO_COPY[ACTIVE_HERO];
+
 /* The mock's hero window and bento cards all render sample
  * invoices. They are illustrative product UI, so every one of them carries an
  * explicit sample note — no mock figure ships unlabelled (and none of them is
@@ -203,22 +234,18 @@ function LandingPage() {
 
 							<div className="relative mx-auto grid w-full max-w-[1152px] justify-items-center px-5 text-center sm:px-7">
 								<span className="hm-chip w-fit" data-fade-scroll>
-									Invoice operations for small business
+									{HERO.eyebrow}
 								</span>
 								<h1
 									data-split
 									className="hm-display font-medium mt-[26px] text-[clamp(2.125rem,4.6vw,3.75rem)] leading-[1.06] tracking-[-0.03em]"
 								>
-									Send the bill.
+									{HERO.line1}
 									<br />
-									<span className="text-[var(--hm-ink-2)]">
-										Track the trail.
-									</span>
+									<span className="text-[var(--hm-ink-2)]">{HERO.line2}</span>
 								</h1>
 								<p className="hm-lede mx-auto mt-[26px] max-w-[54ch] text-[1.125rem]">
-									Invoicly turns invoices, clients, VAT and WHT fields,
-									reminders, PDFs, and exports into one tight workspace for
-									Nigerian businesses.
+									{HERO.sub}
 								</p>
 								<div className="mt-[34px] flex flex-col items-center gap-3">
 									<div className="flex flex-wrap justify-center gap-3">

@@ -7,6 +7,30 @@ import {
 } from "#/components/marketing/MarketingLayout";
 
 export const Route = createFileRoute("/compliance")({
+	// Reachable from the homepage nav and returns 200; shipped with no metadata.
+	head: () => ({
+		meta: [
+			{ title: "VAT, WHT and Nigerian compliance — Invoicly" },
+			{
+				name: "description",
+				content:
+					"Invoicly puts 7.5% VAT, withholding tax and TIN fields on every invoice and keeps the records your accountant needs. It says plainly what it does not do.",
+			},
+			{
+				property: "og:title",
+				content: "VAT, WHT and Nigerian compliance — Invoicly",
+			},
+			{
+				property: "og:description",
+				content:
+					"Nigeria-ready invoices, without pretending to be the tax authority. Confirm filing treatment with your accountant.",
+			},
+			{ property: "og:type", content: "website" },
+			{ property: "og:url", content: "https://invoicly.cv/compliance" },
+			{ name: "twitter:card", content: "summary" },
+		],
+		links: [{ rel: "canonical", href: "https://invoicly.cv/compliance" }],
+	}),
 	component: CompliancePage,
 });
 

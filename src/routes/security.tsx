@@ -7,6 +7,27 @@ import {
 } from "#/components/marketing/MarketingLayout";
 
 export const Route = createFileRoute("/security")({
+	// Reachable from the homepage nav and returns 200; shipped with no metadata.
+	head: () => ({
+		meta: [
+			{ title: "Security and access — Invoicly" },
+			{
+				name: "description",
+				content:
+					"Who can see an invoice: team roles inside the workspace, and what a customer sees on a public link. What stays private, and why.",
+			},
+			{ property: "og:title", content: "Security and access — Invoicly" },
+			{
+				property: "og:description",
+				content:
+					"Private by default, shared on purpose. Records stay behind sign-in; public pages carry only what you chose to send.",
+			},
+			{ property: "og:type", content: "website" },
+			{ property: "og:url", content: "https://invoicly.cv/security" },
+			{ name: "twitter:card", content: "summary" },
+		],
+		links: [{ rel: "canonical", href: "https://invoicly.cv/security" }],
+	}),
 	component: SecurityPage,
 });
 

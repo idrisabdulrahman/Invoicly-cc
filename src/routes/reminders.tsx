@@ -8,6 +8,28 @@ import {
 import { ReminderQueue } from "#/components/marketing/ReminderQueue";
 
 export const Route = createFileRoute("/reminders")({
+	// This page is reachable from the homepage nav and returns 200, but shipped
+	// without its own metadata, so a crawler saw a fourth page called "Invoicly".
+	head: () => ({
+		meta: [
+			{ title: "Payment reminders — Invoicly" },
+			{
+				name: "description",
+				content:
+					"Invoicly builds a reminder queue from your rules — pre-due, due date and overdue — and shows every invoice that needs a nudge, with customer email gaps called out.",
+			},
+			{ property: "og:title", content: "Payment reminders — Invoicly" },
+			{
+				property: "og:description",
+				content:
+					"Follow up on unpaid invoices without spreadsheets. Reminders go out on the schedule you set.",
+			},
+			{ property: "og:type", content: "website" },
+			{ property: "og:url", content: "https://invoicly.cv/reminders" },
+			{ name: "twitter:card", content: "summary" },
+		],
+		links: [{ rel: "canonical", href: "https://invoicly.cv/reminders" }],
+	}),
 	component: RemindersPage,
 });
 

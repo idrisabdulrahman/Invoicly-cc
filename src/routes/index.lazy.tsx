@@ -63,6 +63,22 @@ const HERO_COPY = {
 		line2: "of \u201cpending\u201d.",
 		sub: "The invoice, the client and its payment status stay in one place, so you can see what is still outstanding and who to follow up with.",
 	},
+	/**
+	 * The emotional position. Every public source we read (Nairaland, the
+	 * PaywithAccount blog) describes chasing payment as socially expensive —
+	 * "shy", "begging", "rude", "too much", "guilt", "emotional burden" — and
+	 * no competitor names it. The word "begging" is theirs, not ours.
+	 *
+	 * Deliberately NOT written as "you're not begging, you're collecting what's
+	 * yours": that is the "it's not X, it's Y" reveal the copy rules ban, even
+	 * though the market says it verbatim.
+	 */
+	collect: {
+		eyebrow: "For Nigerian businesses that invoice other businesses",
+		line1: "Getting paid",
+		line2: "shouldn't feel like begging.",
+		sub: "Reminders go out on the schedule you set, in plain polite language, so following up on money you are owed stops being something you have to work up the nerve to send.",
+	},
 } as const;
 
 const ACTIVE_HERO: keyof typeof HERO_COPY = "trail";

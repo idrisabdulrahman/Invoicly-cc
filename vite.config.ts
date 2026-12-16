@@ -75,6 +75,14 @@ const config = defineConfig({
 		},
 	},
 	test: {
+		// The jsdom component tests mount real React roots and Radix dialogs,
+		// which take seconds rather than milliseconds when the machine is busy
+		// (the pre-commit hook runs this suite while a dev server is still up).
+		// Vitest's 5s default turned that into intermittent timeouts — the tests
+		// were slow, not hanging. Raised so a loaded machine does not produce a
+		// false failure; a genuinely hanging test still fails, just later.
+		testTimeout: 20_000,
+		hookTimeout: 30_000,
 		exclude: [
 			"**/node_modules/**",
 			"**/dist/**",

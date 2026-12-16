@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { buildSiteSchema, SITE_URL } from "#/lib/site-schema";
 
 export const Route = createFileRoute("/")({
 	// Route-level meta only: the charset/viewport/title fallback and the
@@ -22,9 +23,10 @@ export const Route = createFileRoute("/")({
 					"Invoices, clients, VAT and WHT fields, reminders, PDFs and exports in one workspace for Nigerian businesses.",
 			},
 			{ property: "og:type", content: "website" },
-			{ property: "og:url", content: "https://invoicly.cv/" },
-			{ name: "twitter:card", content: "summary" },
+			{ property: "og:url", content: `${SITE_URL}/` },
+			{ name: "twitter:card", content: "summary_large_image" },
+			{ "script:ld+json": buildSiteSchema() },
 		],
-		links: [{ rel: "canonical", href: "https://invoicly.cv/" }],
+		links: [{ rel: "canonical", href: `${SITE_URL}/` }],
 	}),
 });

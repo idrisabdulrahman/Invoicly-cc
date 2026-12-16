@@ -36,3 +36,61 @@ export function buildPricingSchema() {
 		})),
 	};
 }
+
+/**
+ * The pricing objections a Nigerian SMB owner actually raises, answered plainly.
+ *
+ * This array is the single source for both the visible FAQ block on `/pricing`
+ * and the `FAQPage` structured data below, so the rendered answer and the
+ * machine-readable answer cannot disagree. Google stopped showing FAQ rich
+ * results for most sites, so the value here is the AI answer engine and the
+ * buyer reading the page — not a snippet.
+ *
+ * Every answer must stay true to the product boundary: no compliance claim, no
+ * all-in-one promise, no debt-collection implication.
+ */
+export const PRICING_FAQ = [
+	{
+		question: "Is Invoicly certified by the NRS?",
+		answer:
+			"No. Invoicly is not NRS-certified, it does not submit invoices to the NRS, and it cannot get an invoice cleared through the MBS. What it does ship is correct Nigerian VAT and WHT maths, the fields an accountant expects, and a record you can export. The e-invoicing groundwork is a labelled sandbox and says so wherever it appears.",
+	},
+	{
+		question: "What happens when the 14-day trial ends?",
+		answer:
+			"Your workspace becomes read-only. Reading, exports, switching plans and deleting still work, and anything already queued stays queued and resumes if you upgrade. Nothing is deleted and nothing is held hostage. There is no auto-renew, and we email you before access lapses.",
+	},
+	{
+		question: "Do I need a credit card to start?",
+		answer:
+			"No. Every account starts with 14 days or 10 invoices, whichever comes first, without a card. Plans are one-time naira payments by card or bank transfer after that.",
+	},
+	{
+		question: "Can my accountant use it directly?",
+		answer:
+			"Yes, on Pro. You can invite your accountant as a read-only viewer, so they pull the tax summary and customer ledger themselves instead of asking you to export it. Viewers can read workspace records without changing them.",
+	},
+	{
+		question: "Why not just keep using Excel and WhatsApp?",
+		answer:
+			"Because the record is the part that breaks. Excel has no numbering discipline, no status, no proof of what was sent, and no export an accountant wants. Most businesses keep the habits that already work — sending a link in the chat, getting paid by transfer — and let Invoicly hold the trail underneath.",
+	},
+	{
+		question: "Does Invoicly chase my customers or send legal notices?",
+		answer:
+			"No. It queues polite reminders before, on and after the due date, and you can pause any invoice or mark it for manual follow-up. It stays inside invoicing and has no legal escalation or debt-collection tools.",
+	},
+] as const;
+
+/** `FAQPage` structured data built from `PRICING_FAQ`. */
+export function buildFaqSchema() {
+	return {
+		"@context": "https://schema.org",
+		"@type": "FAQPage",
+		mainEntity: PRICING_FAQ.map((entry) => ({
+			"@type": "Question",
+			name: entry.question,
+			acceptedAnswer: { "@type": "Answer", text: entry.answer },
+		})),
+	};
+}

@@ -81,7 +81,7 @@ const HERO_COPY = {
 	},
 } as const;
 
-const ACTIVE_HERO: keyof typeof HERO_COPY = "trail";
+const ACTIVE_HERO: keyof typeof HERO_COPY = "collect";
 
 const HERO = HERO_COPY[ACTIVE_HERO];
 

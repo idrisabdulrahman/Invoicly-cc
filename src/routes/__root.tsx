@@ -28,6 +28,21 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 			{
 				title: "Invoicly",
 			},
+			// Social card, declared once here so every public route inherits it.
+			// Routes set their own og:title/og:description/og:url; the image is
+			// shared. Regenerate from the brand tokens if the tagline changes.
+			{
+				property: "og:image",
+				content: "https://invoicly.cv/og-image.png",
+			},
+			{ property: "og:image:width", content: "1200" },
+			{ property: "og:image:height", content: "630" },
+			{
+				property: "og:image:alt",
+				content: "Invoicly — Send the bill. Track the trail.",
+			},
+			{ property: "og:site_name", content: "Invoicly" },
+			{ name: "twitter:card", content: "summary_large_image" },
 		],
 		links: [
 			{

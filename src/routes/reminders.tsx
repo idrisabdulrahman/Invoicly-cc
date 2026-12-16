@@ -26,7 +26,7 @@ export const Route = createFileRoute("/reminders")({
 			},
 			{ property: "og:type", content: "website" },
 			{ property: "og:url", content: "https://invoicly.cv/reminders" },
-			{ name: "twitter:card", content: "summary" },
+			{ name: "twitter:card", content: "summary_large_image" },
 		],
 		links: [{ rel: "canonical", href: "https://invoicly.cv/reminders" }],
 	}),

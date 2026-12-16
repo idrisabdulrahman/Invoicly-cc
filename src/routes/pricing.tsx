@@ -4,7 +4,12 @@ import {
 	SplitSection,
 } from "#/components/marketing/MarketingLayout";
 import { PricingCards } from "#/components/marketing/PricingSection";
-import { buildPricingSchema, PRICING_URL } from "#/lib/pricing-schema";
+import {
+	buildFaqSchema,
+	buildPricingSchema,
+	PRICING_FAQ,
+	PRICING_URL,
+} from "#/lib/pricing-schema";
 
 export const Route = createFileRoute("/pricing")({
 	// Own metadata plus Product/Offer JSON-LD so both crawlers and AI answer
@@ -25,8 +30,9 @@ export const Route = createFileRoute("/pricing")({
 			},
 			{ property: "og:type", content: "website" },
 			{ property: "og:url", content: PRICING_URL },
-			{ name: "twitter:card", content: "summary" },
+			{ name: "twitter:card", content: "summary_large_image" },
 			{ "script:ld+json": buildPricingSchema() },
+			{ "script:ld+json": buildFaqSchema() },
 		],
 		links: [{ rel: "canonical", href: PRICING_URL }],
 	}),
@@ -81,6 +87,27 @@ function PricingPage() {
 					"Monthly or annual, in naira — a one-time payment with no auto-renew.",
 				]}
 			/>
+			{/* Rendered from PRICING_FAQ, the same array the FAQPage structured
+			    data is built from, so the page and the markup cannot disagree. */}
+			<section className="px-5 pb-20 sm:px-7">
+				<div className="mx-auto max-w-[68ch]">
+					<h2 className="hm-display font-medium text-[clamp(1.5rem,2.6vw,2rem)] leading-[1.15] tracking-[-0.02em]">
+						Questions we get asked.
+					</h2>
+					<dl className="mt-8 divide-y divide-[var(--hm-rule)] border-y border-[var(--hm-rule)]">
+						{PRICING_FAQ.map((entry) => (
+							<div key={entry.question} className="py-5">
+								<dt className="text-[15px] font-medium text-[var(--hm-ink)]">
+									{entry.question}
+								</dt>
+								<dd className="mt-2 text-[14px] leading-6 text-[var(--hm-ink-2)]">
+									{entry.answer}
+								</dd>
+							</div>
+						))}
+					</dl>
+				</div>
+			</section>
 		</MarketingShell>
 	);
 }

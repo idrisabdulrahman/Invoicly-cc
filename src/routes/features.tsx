@@ -28,7 +28,7 @@ export const Route = createFileRoute("/features")({
 			},
 			{ property: "og:type", content: "website" },
 			{ property: "og:url", content: "https://invoicly.cv/features" },
-			{ name: "twitter:card", content: "summary" },
+			{ name: "twitter:card", content: "summary_large_image" },
 		],
 		links: [{ rel: "canonical", href: "https://invoicly.cv/features" }],
 	}),

@@ -2,6 +2,28 @@ import { createFileRoute } from "@tanstack/react-router";
 import { MarketingShell } from "#/components/marketing/MarketingLayout";
 
 export const Route = createFileRoute("/terms")({
+	// Own metadata: without it the route renders as a second page called
+	// "Invoicly" with no description, which is what the sitemap lists.
+	head: () => ({
+		meta: [
+			{ title: "Terms — Invoicly" },
+			{
+				name: "description",
+				content:
+					"The terms that apply to an Invoicly account: plans and payment, what the product does and does not do, your data, and how the service can end.",
+			},
+			{ property: "og:title", content: "Terms — Invoicly" },
+			{
+				property: "og:description",
+				content:
+					"Plans and payment, what Invoicly does and does not do, your data, and how the service can end.",
+			},
+			{ property: "og:type", content: "website" },
+			{ property: "og:url", content: "https://invoicly.cv/terms" },
+			{ name: "twitter:card", content: "summary_large_image" },
+		],
+		links: [{ rel: "canonical", href: "https://invoicly.cv/terms" }],
+	}),
 	component: TermsPage,
 });
 

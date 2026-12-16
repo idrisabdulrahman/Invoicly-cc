@@ -2,6 +2,28 @@ import { createFileRoute } from "@tanstack/react-router";
 import { MarketingShell } from "#/components/marketing/MarketingLayout";
 
 export const Route = createFileRoute("/privacy")({
+	// Own metadata: without it the route renders as a second page called
+	// "Invoicly" with no description, which is what the sitemap lists.
+	head: () => ({
+		meta: [
+			{ title: "Privacy — Invoicly" },
+			{
+				name: "description",
+				content:
+					"How Invoicly handles the data in your workspace: what is stored, who can see it, how long it is kept, and how to ask for an export or a deletion.",
+			},
+			{ property: "og:title", content: "Privacy — Invoicly" },
+			{
+				property: "og:description",
+				content:
+					"How Invoicly handles workspace data, who can see it, and how to request an export or deletion.",
+			},
+			{ property: "og:type", content: "website" },
+			{ property: "og:url", content: "https://invoicly.cv/privacy" },
+			{ name: "twitter:card", content: "summary_large_image" },
+		],
+		links: [{ rel: "canonical", href: "https://invoicly.cv/privacy" }],
+	}),
 	component: PrivacyPage,
 });
 

@@ -515,14 +515,6 @@ function LandingPage() {
 									))}
 								</ul>
 								<p
-									className="mt-[26px] max-w-[46ch] text-sm text-[#ffd6cc]"
-									data-fade-scroll
-								>
-									Invoicly is not an NRS-certified e-invoicing provider. It does
-									not submit invoices to the NRS, and it cannot get invoices
-									cleared through the MBS.
-								</p>
-								<p
 									className="mt-3 max-w-[46ch] text-sm text-[#ffd6cc]"
 									data-fade-scroll
 								>

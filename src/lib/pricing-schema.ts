@@ -26,14 +26,29 @@ export function buildPricingSchema() {
 			"Invoicing workspace for Nigerian businesses: VAT and WHT fields, public invoice links, payment reminders, and accountant-ready exports.",
 		brand: { "@type": "Brand", name: "Invoicly" },
 		url: PRICING_URL,
-		offers: Object.values(PLAN_CATALOG).map((plan) => ({
-			"@type": "Offer",
-			name: plan.name,
-			price: plan.monthly,
-			priceCurrency: "NGN",
-			url: PRICING_URL,
-			availability: "https://schema.org/InStock",
-		})),
+		// Both periods are offered, and the page leads with annual, so the markup
+		// carries both. A single monthly offer would contradict what a visitor
+		// (or an AI answer engine) actually sees on the page.
+		offers: Object.values(PLAN_CATALOG).flatMap((plan) => [
+			{
+				"@type": "Offer",
+				name: `${plan.name} — monthly`,
+				description: "Billed monthly, one-time naira payment, no auto-renew.",
+				price: plan.monthly,
+				priceCurrency: "NGN",
+				url: PRICING_URL,
+				availability: "https://schema.org/InStock",
+			},
+			{
+				"@type": "Offer",
+				name: `${plan.name} — annual`,
+				description: `Billed once for twelve months, ${plan.savingPercent}% saving, no auto-renew.`,
+				price: plan.annual,
+				priceCurrency: "NGN",
+				url: PRICING_URL,
+				availability: "https://schema.org/InStock",
+			},
+		]),
 	};
 }
 
@@ -50,11 +65,6 @@ export function buildPricingSchema() {
  * all-in-one promise, no debt-collection implication.
  */
 export const PRICING_FAQ = [
-	{
-		question: "Is Invoicly certified by the NRS?",
-		answer:
-			"No. Invoicly is not NRS-certified, it does not submit invoices to the NRS, and it cannot get an invoice cleared through the MBS. What it does ship is correct Nigerian VAT and WHT maths, the fields an accountant expects, and a record you can export. The e-invoicing groundwork is a labelled sandbox and says so wherever it appears.",
-	},
 	{
 		question: "What happens when the 14-day trial ends?",
 		answer:

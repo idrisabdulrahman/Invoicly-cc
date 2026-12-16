@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Check } from "lucide-react";
 import {
 	MarketingHero,
 	MarketingShell,
@@ -96,23 +95,6 @@ function CompliancePage() {
 					"Keep compliance snapshots attached to invoices.",
 				]}
 			/>
-			<section className="px-5 pb-4 sm:px-7">
-				<div className="mx-auto max-w-6xl border-t border-[var(--hm-rule)] pt-10">
-					<ul className="m-0 max-w-[76ch] list-none space-y-3 p-0 text-[15px] leading-[1.6] text-[var(--hm-ink-2)]">
-						<li className="flex gap-3">
-							<Check
-								className="mt-1 h-4 w-4 shrink-0 text-[var(--hm-accent)]"
-								aria-hidden="true"
-							/>
-							<span>
-								Invoicly is not an NRS-certified e-invoicing provider. It does
-								not submit invoices to the NRS, and it cannot get invoices
-								cleared through the MBS.
-							</span>
-						</li>
-					</ul>
-				</div>
-			</section>
 		</MarketingShell>
 	);
 }

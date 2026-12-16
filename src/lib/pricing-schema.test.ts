@@ -26,8 +26,8 @@ describe("buildPricingSchema", () => {
 		expect(schema.brand).toEqual({ "@type": "Brand", name: "Invoicly" });
 	});
 
-	it("emits one Offer per purchasable plan", () => {
-		expect(schema.offers).toHaveLength(Object.keys(PLAN_CATALOG).length);
+	it("emits a monthly and an annual Offer for every purchasable plan", () => {
+		expect(schema.offers).toHaveLength(Object.keys(PLAN_CATALOG).length * 2);
 
 		for (const offer of schema.offers) {
 			expect(offer["@type"]).toBe("Offer");
@@ -36,15 +36,22 @@ describe("buildPricingSchema", () => {
 		}
 	});
 
-	it("takes every price from PLAN_CATALOG", () => {
-		const byName = new Map(
-			Object.values(PLAN_CATALOG).map((plan) => [plan.name, plan.monthly]),
-		);
+	it("takes every price from PLAN_CATALOG, for both periods", () => {
+		// The page leads with annual, so a monthly-only offer would contradict
+		// what a visitor or an AI answer engine actually sees.
+		for (const plan of Object.values(PLAN_CATALOG)) {
+			const monthly = schema.offers.find(
+				(offer) => offer.name === `${plan.name} — monthly`,
+			);
+			const annual = schema.offers.find(
+				(offer) => offer.name === `${plan.name} — annual`,
+			);
 
-		for (const offer of schema.offers) {
-			expect(byName.get(offer.name)).toBe(offer.price);
-			expect(offer.priceCurrency).toBe("NGN");
-			expect(Number.isInteger(offer.price)).toBe(true);
+			expect(monthly?.price, plan.name).toBe(plan.monthly);
+			expect(annual?.price, plan.name).toBe(plan.annual);
+			expect(monthly?.priceCurrency).toBe("NGN");
+			expect(Number.isInteger(monthly?.price)).toBe(true);
+			expect(Number.isInteger(annual?.price)).toBe(true);
 		}
 	});
 
@@ -86,15 +93,21 @@ describe("buildFaqSchema", () => {
 		}
 	});
 
-	it("keeps the honesty line where the trial and compliance are asked about", () => {
-		// The two answers a competitor would most like to overstate. If either
-		// stops naming the limit, the page is claiming something it does not do.
+	it("keeps the honesty line where the trial is asked about", () => {
+		// The answer a competitor would most like to overstate. If it stops
+		// naming the limit, the page is claiming something it does not do.
 		// Looked up by topic rather than exact wording so a rephrased question
 		// cannot silently skip the assertion.
 		const byTopic = (needle: string) =>
 			PRICING_FAQ.find((entry) => entry.question.includes(needle))?.answer;
 
-		expect(byTopic("NRS")).toContain("not NRS-certified");
 		expect(byTopic("trial")).toContain("read-only");
+	});
+
+	it("raises no e-invoicing authority on the public pricing surface", () => {
+		// Product decision 2026-12-16: the NRS/MBS work continues in the tree
+		// behind EINVOICING_ENABLED but is not surfaced to users, so the public
+		// FAQ must not mention the authority at all — not even to disclaim it.
+		expect(JSON.stringify(PRICING_FAQ)).not.toMatch(/\bNRS\b|\bMBS\b/i);
 	});
 });

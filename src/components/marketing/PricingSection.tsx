@@ -114,7 +114,7 @@ export function PricingCards({
 	 */
 	headingLevel?: "h2" | "h3";
 } = {}) {
-	const [period, setPeriod] = useState<PlanPeriod>("monthly");
+	const [period, setPeriod] = useState<PlanPeriod>("annual");
 	const Heading = headingLevel;
 	return (
 		<div className="mx-auto mt-10 max-w-[880px]">

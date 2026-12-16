@@ -22,11 +22,17 @@ import { PricingCards } from "./PricingSection";
 const html = renderToStaticMarkup(<PricingCards />);
 
 describe("pricing cards", () => {
-	it("shows both tiers with the agreed monthly prices", () => {
+	it("leads with the annual price, shown as its monthly equivalent", () => {
+		// Owner decision 2026-12-16: lead with annual because the local
+		// competition (Afri Invoice) sells ₦30k–100k per *year*. The per-month
+		// figure is the one a buyer compares, so that is the number on the card;
+		// the annual total is stated directly beneath it and never hidden.
 		expect(html).toContain("Starter");
-		expect(html).toContain("₦6,000");
+		expect(html).toContain("₦4,800");
 		expect(html).toContain("Pro");
-		expect(html).toContain("₦14,000");
+		expect(html).toContain("₦11,200");
+		expect(html).toContain("₦57,600");
+		expect(html).toContain("₦134,400");
 	});
 
 	it("offers monthly and annual with the 20% saving", () => {

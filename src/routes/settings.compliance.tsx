@@ -40,8 +40,6 @@ import {
 	NIGERIA_TAX_RULE_SET_VERSION,
 	NIGERIA_VAT_RATE,
 	NRS_INFORMATIONAL_DISCLAIMER,
-	NRS_OFFICIAL_SOURCES,
-	NRS_OFFICIAL_SOURCES_INTRO,
 	resolveNigeriaRuleSet,
 	SELLER_TAX_STATUS_OPTIONS,
 	WITHHOLDING_CATEGORY_OPTIONS,
@@ -528,45 +526,6 @@ function ComplianceSettingsPage() {
 				</div>
 				<MockSandboxNotice />
 			</EInvoicingOnly>
-
-			<section aria-label="Official sources">
-				<details className="group rounded-md border border-rule bg-paper">
-					<summary className="flex cursor-pointer list-none items-center gap-2.5 px-4 py-3 [&::-webkit-details-marker]:hidden">
-						<ChevronRight
-							aria-hidden="true"
-							className="size-4 flex-none text-ink-3 transition-transform group-open:rotate-90"
-						/>
-						<span className="text-sm font-medium text-ink">
-							Official sources
-						</span>
-						<span className="min-w-0 truncate text-xs text-ink-3">
-							Nigerian tax and e-invoicing references
-						</span>
-					</summary>
-					<div className="border-t border-rule/60 px-4 py-3">
-						<p className="max-w-2xl text-xs leading-5 text-ink-3">
-							{NRS_OFFICIAL_SOURCES_INTRO}
-						</p>
-						<ul className="mt-3 grid gap-2 md:grid-cols-2">
-							{NRS_OFFICIAL_SOURCES.map((source) => (
-								<li key={source.url}>
-									<a
-										href={source.url}
-										target="_blank"
-										rel="noopener noreferrer"
-										className="text-sm font-medium text-brand underline underline-offset-2 hover:text-brand-hi"
-									>
-										{source.title}
-									</a>
-									<p className="mt-0.5 text-xs leading-5 text-ink-3">
-										{source.description}
-									</p>
-								</li>
-							))}
-						</ul>
-					</div>
-				</details>
-			</section>
 
 			{isDashboardLoading ? (
 				<PanelLoader label="Loading compliance summary" />

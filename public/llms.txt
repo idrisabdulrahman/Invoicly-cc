@@ -6,7 +6,7 @@
 
 Invoicly is invoicing and accounts-receivable software for Nigerian small and
 mid-sized businesses. It is not an ERP, an accounting general ledger, a bank, or
-a payroll system. It does not present any result as cleared by the NRS or MBS.
+a payroll system.
 
 ## What it does
 
@@ -29,15 +29,15 @@ a payroll system. It does not present any result as cleared by the NRS or MBS.
 
 ## Honest limits
 
-- Not NRS-certified. No invoice is submitted to the NRS and none can be cleared
-  through the MBS.
-- E-invoicing is a labelled mock sandbox.
 - Bank-transfer collection is a pilot and switches on per workspace.
 
 ## Pages
 
 - [Home](https://invoicly.cv/)
 - [Features](https://invoicly.cv/features)
+- [Payment reminders](https://invoicly.cv/reminders)
+- [VAT and WHT](https://invoicly.cv/compliance)
+- [Security and access](https://invoicly.cv/security)
 - [Pricing](https://invoicly.cv/pricing)
 - [Privacy](https://invoicly.cv/privacy)
 - [Terms](https://invoicly.cv/terms)

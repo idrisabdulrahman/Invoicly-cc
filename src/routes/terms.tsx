@@ -26,8 +26,8 @@ function TermsPage() {
 						<p className="mt-2">
 							Invoicly provides invoice formatting and calculation support. It
 							does not replace legal, tax, or accounting advice. Confirm VAT,
-							WHT, NRS, and record-keeping requirements with your accountant or
-							tax adviser.
+							WHT, and record-keeping requirements with your accountant or tax
+							adviser.
 						</p>
 					</section>
 					<section className="rounded-md border border-rule bg-paper-2 p-5">

@@ -610,11 +610,14 @@ function PublicInvoicePage() {
 								{canClaimPayment ? (
 									<div className="border-t border-rule px-5 py-5">
 										<p className="text-xs font-medium text-ink">
-											Paying by bank transfer?
+											{showCollectionPanel
+												? `Or transfer directly to ${sellerName}`
+												: "Paying by bank transfer?"}
 										</p>
 										<p className="mt-1 text-xs text-ink-3">
-											Pay {money(invoice.balance)} with the details below, then
-											let {sellerName} know.
+											{showCollectionPanel
+												? `Pay ${money(invoice.balance)} into the account below instead of using the button above, then let ${sellerName} know.`
+												: `Pay ${money(invoice.balance)} with the details below, then let ${sellerName} know.`}
 										</p>
 
 										{invoice.paymentDetails?.trim() ? (

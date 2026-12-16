@@ -71,6 +71,11 @@ export const PRICING_FAQ = [
 			"Your workspace becomes read-only. Reading, exports, switching plans and deleting still work, and anything already queued stays queued and resumes if you upgrade. Nothing is deleted and nothing is held hostage. There is no auto-renew, and we email you before access lapses.",
 	},
 	{
+		question: "Am I billed monthly, or once?",
+		answer:
+			"Once. There is no recurring billing and no auto-renew on either plan. Starter is ₦6,000 for 30 days or ₦57,600 for 12 months; Pro is ₦14,000 for 30 days or ₦134,400 for 12 months. You pay a single amount for the period you chose, and we email you before access lapses so you decide whether to renew. The per-month figures on the plans are what the period works out to, not an instalment.",
+	},
+	{
 		question: "Do I need a credit card to start?",
 		answer:
 			"No. Every account starts with 14 days or 10 invoices, whichever comes first, without a card. Plans are one-time naira payments by card or bank transfer after that.",

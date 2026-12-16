@@ -122,8 +122,6 @@ export function PricingCards({
 			<div className="mt-8 grid gap-4 sm:grid-cols-2">
 				{plans.map((plan) => {
 					const catalog = PLAN_CATALOG[plan.id];
-					const perMonth =
-						period === "annual" ? catalog.annualMonthly : catalog.monthly;
 					return (
 						<article
 							key={plan.id}
@@ -142,15 +140,19 @@ export function PricingCards({
 								className="mt-6 text-[2.5rem] font-medium leading-none tracking-[-0.02em]"
 								aria-live="polite"
 							>
-								{money(perMonth)}
+								{money(period === "annual" ? catalog.annual : catalog.monthly)}
 								<span className="hm-display ml-1.5 text-[13px] font-normal tracking-normal text-[var(--hm-ink-3)]">
-									/ month
+									{period === "annual" ? "for 12 months" : "for 30 days"}
 								</span>
 							</p>
 							<p className="mt-2 text-xs leading-5 text-[var(--hm-ink-3)]">
+								{/* The amount shown is the amount charged. Bachs has no NGN
+								    recurring rail, so neither period is a subscription: it is
+								    one payment covering the period, which is why the per-month
+								    figure is stated as an equivalent rather than as the price. */}
 								{period === "annual"
-									? `${money(catalog.annual)} billed annually · save ${catalog.savingPercent}%`
-									: "billed monthly"}{" "}
+									? `One payment, no auto-renew — about ${money(catalog.annualMonthly)} a month, saving ${catalog.savingPercent}%`
+									: "One payment, no auto-renew"}{" "}
 								· every account starts with 14 days or 10 invoices free
 							</p>
 							<div className="mt-7 border-t border-[var(--hm-rule-soft)] pt-6">

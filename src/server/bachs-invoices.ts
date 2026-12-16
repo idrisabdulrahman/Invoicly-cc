@@ -79,6 +79,44 @@ export function bachsConfig() {
 	return sandbox ?? live;
 }
 
+/**
+ * Whether this deployment may fall back to the single Bachs account configured
+ * in the env set. Development and staging only.
+ *
+ * Default OFF. With it off, a workspace must hold its own connected Bachs
+ * account before the online collection panel is offered, so money collected for
+ * one seller can never settle into another seller's account.
+ */
+export function bachsSingleAccountMode(): boolean {
+	const value = process.env.BACHS_SINGLE_ACCOUNT_MODE;
+	return ["1", "true", "yes", "on"].includes(
+		String(value ?? "")
+			.trim()
+			.toLowerCase(),
+	);
+}
+
+/**
+ * The Bachs account a workspace's collections settle to.
+ *
+ * Right now the only account that exists is the one in the env set, so it is
+ * returned solely when `BACHS_SINGLE_ACCOUNT_MODE` is on **and** the invoice's
+ * workspace is the workspace that env account was bound to
+ * (`BACHS_*_WORKSPACE_ID`). A per-seller connected account (`acct_…` from Bachs
+ * Connect) is what replaces this fallback; until that lands, an unbound
+ * workspace gets no online collection at all, which is the safe failure — it is
+ * better to show only the seller's own bank details than to collect into
+ * somebody else's account.
+ */
+export function resolveBachsSeller(
+	workspaceId: string,
+	config: { workspace: string; account: string; product: string },
+): { account: string; product: string } | null {
+	if (!bachsSingleAccountMode()) return null;
+	if (workspaceId !== config.workspace) return null;
+	return { account: config.account, product: config.product };
+}
+
 export async function getBachsPayableInvoice(token: string) {
 	const config = bachsConfig();
 	if (!config) return null;
@@ -86,16 +124,20 @@ export async function getBachsPayableInvoice(token: string) {
 	const row = await invoiceByToken(client, token);
 	if (
 		!row ||
-		row.workspace_id !== config.workspace ||
 		row.deleted_at ||
 		row.currency !== "NGN" ||
 		(row.document_type && row.document_type !== "standard")
 	)
 		return null;
+	// `row` is loosely typed; a missing workspace id stringifies to something
+	// that cannot match the configured workspace, so the resolve fails closed.
+	const seller = resolveBachsSeller(String(row.workspace_id), config);
+	if (!seller) return null;
 	const invoice = rawRowToInvoiceState(row);
 	if (payableInvoiceIssue(invoice)) return null;
 	return {
 		config,
+		seller,
 		client,
 		id: String(row.id),
 		amount: getInvoicePaymentSnapshot(invoice).balance,
@@ -137,7 +179,7 @@ export function validateBachsCheckoutResponse(
 export async function createBachsCheckout(token: string) {
 	const invoice = await getBachsPayableInvoice(token);
 	if (!invoice) return null;
-	const { config, client, id, amount } = invoice;
+	const { config, seller, client, id, amount } = invoice;
 	const now = new Date().toISOString();
 	const { error: expireError } = await client
 		.from("payment_charges")
@@ -157,7 +199,7 @@ export async function createBachsCheckout(token: string) {
 		amount,
 		currency: "NGN",
 		expires_at: new Date(Date.now() + 3600_000).toISOString(),
-		raw_response: { account: config.account },
+		raw_response: { account: seller.account },
 	});
 	if (insertError && insertError.code !== "23505") throw insertError;
 	const { data: charge, error: lookupError } = await client
@@ -185,17 +227,20 @@ export async function createBachsCheckout(token: string) {
 		headers: {
 			Authorization: `Bearer ${config.key}`,
 			"Content-Type": "application/json",
-			// X-Account-Id is a Connect sub-account header: Bachs rejects it
-			// with 403 when it names the platform's own organization. This
-			// checkout runs against the configured account itself, so the
-			// key alone identifies the account. Reintroduce the header only
-			// when a workspace maps to a connected account (acct_ != org).
+			// Bachs Connect sub-account header. Bachs rejects it with 403 when it
+			// names the platform's own organization, so it is sent only when the
+			// seller's account is genuinely a different connected account. Under
+			// BACHS_SINGLE_ACCOUNT_MODE the two are the same account and the key
+			// alone identifies it.
+			...(seller.account === config.account
+				? {}
+				: { "X-Account-Id": seller.account }),
 			"Idempotency-Key": charge.id,
 		},
 		body: JSON.stringify({
 			product_cart: [
 				{
-					product_id: config.product,
+					product_id: seller.product,
 					quantity: 1,
 					pricing: { price_type: "fixed", amount: amount.toFixed(2) },
 				},
@@ -217,7 +262,7 @@ export async function createBachsCheckout(token: string) {
 		.update({
 			reference: checkout.checkout_id,
 			expires_at: checkout.expires_at,
-			raw_response: { account: config.account, url: checkoutUrl },
+			raw_response: { account: seller.account, url: checkoutUrl },
 		})
 		.eq("id", charge.id)
 		.eq("status", "pending");

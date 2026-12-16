@@ -22,17 +22,19 @@ import { PricingCards } from "./PricingSection";
 const html = renderToStaticMarkup(<PricingCards />);
 
 describe("pricing cards", () => {
-	it("leads with the annual price, shown as its monthly equivalent", () => {
-		// Owner decision 2026-12-16: lead with annual because the local
-		// competition (Afri Invoice) sells ₦30k–100k per *year*. The per-month
-		// figure is the one a buyer compares, so that is the number on the card;
-		// the annual total is stated directly beneath it and never hidden.
+	it("shows the amount actually charged, not a monthly instalment", () => {
+		// There is no recurring rail: Bachs has none for NGN, so both periods are
+		// a single payment covering the period. Leading with a per-month figure
+		// and hiding the real charge in small print is the thing this pins.
 		expect(html).toContain("Starter");
-		expect(html).toContain("₦4,800");
-		expect(html).toContain("Pro");
-		expect(html).toContain("₦11,200");
 		expect(html).toContain("₦57,600");
+		expect(html).toContain("Pro");
 		expect(html).toContain("₦134,400");
+		expect(html).toContain("for 12 months");
+		expect(html).toContain("One payment, no auto-renew");
+		// The per-month figure survives as a stated equivalent, not as the price.
+		expect(html).toContain("about ₦4,800 a month");
+		expect(html).toContain("about ₦11,200 a month");
 	});
 
 	it("offers monthly and annual with the 20% saving", () => {

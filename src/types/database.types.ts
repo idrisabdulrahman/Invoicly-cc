@@ -2178,6 +2178,49 @@ export type Database = {
         }
         Relationships: []
       }
+      workspace_payment_accounts: {
+        Row: {
+          created_at: string
+          external_account_id: string
+          id: string
+          product_id: string | null
+          provider: string
+          status: string
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          external_account_id: string
+          id?: string
+          product_id?: string | null
+          provider: string
+          status?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          external_account_id?: string
+          id?: string
+          product_id?: string | null
+          provider?: string
+          status?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_payment_accounts_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+
       workspace_members: {
         Row: {
           created_at: string

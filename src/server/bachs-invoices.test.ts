@@ -2,10 +2,8 @@ import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	bachsConfig,
-	bachsSingleAccountMode,
 	parseBachsEvent,
 	parseBachsPayment,
-	resolveBachsSeller,
 	validateBachsCheckoutResponse,
 	verifyBachsWebhook,
 } from "./bachs-invoices";
@@ -385,52 +383,5 @@ describe("Bachs environment selection", () => {
 		}
 		vi.stubEnv("BACHS_LIVE_API_KEY", sandboxEnv.BACHS_API_KEY);
 		expect(bachsConfig()).toBeNull();
-	});
-});
-
-/**
- * The per-seller account gate.
- *
- * Enabled: an invoice is only collectable online when the deployment is in
- * single-account development mode AND the invoice belongs to the one workspace
- * that env account was bound to. Anything else gets no online collection, so
- * money collected for one seller can never settle into another's account.
- */
-describe("Bachs per-seller account resolution", () => {
-	const configured = {
-		workspace: "workspace-a",
-		account: "acct_sellerA",
-		product: "prod_a",
-	};
-
-	afterEach(() => {
-		vi.unstubAllEnvs();
-	});
-
-	it("refuses the configured account unless the development flag is on", () => {
-		expect(bachsSingleAccountMode()).toBe(false);
-		expect(resolveBachsSeller("workspace-a", configured)).toBeNull();
-	});
-
-	it("allows the configured account only for the workspace it was bound to", () => {
-		vi.stubEnv("BACHS_SINGLE_ACCOUNT_MODE", "true");
-
-		expect(resolveBachsSeller("workspace-a", configured)).toEqual({
-			account: "acct_sellerA",
-			product: "prod_a",
-		});
-		// A second workspace must not settle into workspace-a's account.
-		expect(resolveBachsSeller("workspace-b", configured)).toBeNull();
-	});
-
-	it("parses the flag the same way the e-invoicing flag is parsed", () => {
-		for (const on of ["1", "true", "YES", "on"]) {
-			vi.stubEnv("BACHS_SINGLE_ACCOUNT_MODE", on);
-			expect(bachsSingleAccountMode(), on).toBe(true);
-		}
-		for (const off of ["", "0", "false", "no", "off"]) {
-			vi.stubEnv("BACHS_SINGLE_ACCOUNT_MODE", off);
-			expect(bachsSingleAccountMode(), off).toBe(false);
-		}
 	});
 });

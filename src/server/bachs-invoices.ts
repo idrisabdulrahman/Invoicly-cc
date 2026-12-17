@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { resolveBachsSeller } from "./bachs-accounts";
 import {
 	getInvoicePaymentSnapshot,
 	invoiceByToken,
@@ -79,44 +80,6 @@ export function bachsConfig() {
 	return sandbox ?? live;
 }
 
-/**
- * Whether this deployment may fall back to the single Bachs account configured
- * in the env set. Development and staging only.
- *
- * Default OFF. With it off, a workspace must hold its own connected Bachs
- * account before the online collection panel is offered, so money collected for
- * one seller can never settle into another seller's account.
- */
-export function bachsSingleAccountMode(): boolean {
-	const value = process.env.BACHS_SINGLE_ACCOUNT_MODE;
-	return ["1", "true", "yes", "on"].includes(
-		String(value ?? "")
-			.trim()
-			.toLowerCase(),
-	);
-}
-
-/**
- * The Bachs account a workspace's collections settle to.
- *
- * Right now the only account that exists is the one in the env set, so it is
- * returned solely when `BACHS_SINGLE_ACCOUNT_MODE` is on **and** the invoice's
- * workspace is the workspace that env account was bound to
- * (`BACHS_*_WORKSPACE_ID`). A per-seller connected account (`acct_…` from Bachs
- * Connect) is what replaces this fallback; until that lands, an unbound
- * workspace gets no online collection at all, which is the safe failure — it is
- * better to show only the seller's own bank details than to collect into
- * somebody else's account.
- */
-export function resolveBachsSeller(
-	workspaceId: string,
-	config: { workspace: string; account: string; product: string },
-): { account: string; product: string } | null {
-	if (!bachsSingleAccountMode()) return null;
-	if (workspaceId !== config.workspace) return null;
-	return { account: config.account, product: config.product };
-}
-
 export async function getBachsPayableInvoice(token: string) {
 	const config = bachsConfig();
 	if (!config) return null;
@@ -131,7 +94,11 @@ export async function getBachsPayableInvoice(token: string) {
 		return null;
 	// `row` is loosely typed; a missing workspace id stringifies to something
 	// that cannot match the configured workspace, so the resolve fails closed.
-	const seller = resolveBachsSeller(String(row.workspace_id), config);
+	const seller = await resolveBachsSeller(
+		client,
+		String(row.workspace_id),
+		config,
+	);
 	if (!seller) return null;
 	const invoice = rawRowToInvoiceState(row);
 	if (payableInvoiceIssue(invoice)) return null;

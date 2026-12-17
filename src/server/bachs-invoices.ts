@@ -107,6 +107,10 @@ export async function getBachsPayableInvoice(token: string) {
 		seller,
 		client,
 		id: String(row.id),
+		// The invoice's own workspace, not `config.workspace`: the charge row is
+		// tenant-scoped, and with more than one seller the configured workspace
+		// is the wrong tenant.
+		workspaceId: String(row.workspace_id),
 		amount: getInvoicePaymentSnapshot(invoice).balance,
 	};
 }
@@ -146,7 +150,7 @@ export function validateBachsCheckoutResponse(
 export async function createBachsCheckout(token: string) {
 	const invoice = await getBachsPayableInvoice(token);
 	if (!invoice) return null;
-	const { config, seller, client, id, amount } = invoice;
+	const { config, seller, client, id, workspaceId, amount } = invoice;
 	const now = new Date().toISOString();
 	const { error: expireError } = await client
 		.from("payment_charges")
@@ -160,7 +164,7 @@ export async function createBachsCheckout(token: string) {
 	const { error: insertError } = await client.from("payment_charges").insert({
 		provider: "bachs",
 		reference: crypto.randomUUID(),
-		workspace_id: config.workspace,
+		workspace_id: workspaceId,
 		invoice_id: id,
 		status: "pending",
 		amount,
@@ -181,7 +185,7 @@ export async function createBachsCheckout(token: string) {
 		account?: string;
 		url?: string;
 	} | null;
-	if (Number(charge.amount) !== amount || saved?.account !== config.account)
+	if (Number(charge.amount) !== amount || saved?.account !== seller.account)
 		return null;
 	if (saved.url) return saved.url;
 

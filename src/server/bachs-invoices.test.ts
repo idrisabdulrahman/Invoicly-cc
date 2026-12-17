@@ -1,4 +1,6 @@
 import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	bachsConfig,
@@ -383,5 +385,40 @@ describe("Bachs environment selection", () => {
 		}
 		vi.stubEnv("BACHS_LIVE_API_KEY", sandboxEnv.BACHS_API_KEY);
 		expect(bachsConfig()).toBeNull();
+	});
+});
+
+/**
+ * The checkout write path is source-pinned because exercising it needs a live
+ * Supabase client and a Bachs fetch. Both assertions cover a per-seller
+ * regression that the single-account pilot would have hidden:
+ *
+ * - the payment charge is tenant scoped, and with more than one seller
+ *   `config.workspace` is the wrong tenant;
+ * - the idempotency guard compares the saved account to the *resolved seller*,
+ *   so under a per-seller account the old `config.account` comparison would
+ *   report "unavailable" for a charge that already exists.
+ */
+describe("Bachs checkout charge scoping", () => {
+	const source = readFileSync(
+		fileURLToPath(new URL("./bachs-invoices.ts", import.meta.url)),
+		"utf8",
+	);
+
+	it("stamps the invoice's own workspace on the charge", () => {
+		expect(source).toContain("workspace_id: workspaceId,");
+		expect(source).not.toMatch(/workspace_id: config\.workspace/);
+		expect(source).toMatch(/workspaceId: String\(row\.workspace_id\)/);
+	});
+
+	it("compares the saved account to the resolved seller, not the env account", () => {
+		expect(source).toMatch(/saved\?\.account !== seller\.account/);
+		expect(source).not.toMatch(/saved\?\.account !== config\.account/);
+	});
+
+	it("sends the Connect sub-account header only for a different account", () => {
+		expect(source).toMatch(
+			/seller\.account === config\.account\s*\?\s*\{\}\s*:\s*\{ "X-Account-Id": seller\.account \}/,
+		);
 	});
 });

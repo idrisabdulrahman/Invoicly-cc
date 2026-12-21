@@ -260,11 +260,11 @@ function RecurringBillingSettingsPage() {
 	}
 
 	return (
-		<div className="mx-auto max-w-6xl space-y-6">
+		<div className="mx-auto w-full max-w-6xl space-y-8 pb-8">
 			<div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
 				<div>
-					<h1 className="text-3xl font-semibold text-ink">Recurring billing</h1>
-					<p className="mt-2 max-w-2xl text-sm text-ink-3">
+					<h1 className="text-3xl text-ink">Recurring billing</h1>
+					<p className="mt-2 max-w-[60ch] text-sm leading-6 text-ink-3">
 						Schedule repeat invoices for retainers, monthly services, and
 						maintenance billing. Generated invoices stay in the normal Invoicly
 						invoice flow.
@@ -293,9 +293,11 @@ function RecurringBillingSettingsPage() {
 				repeat invoice manually meanwhile.
 			</Callout>
 
-			<section className="border border-rule bg-paper-2 p-4">
+			<section className="rounded-lg border border-rule bg-paper p-5">
 				<div className="flex flex-wrap items-baseline justify-between gap-2">
-					<h2 className="text-sm font-semibold text-ink">Last automatic run</h2>
+					<h2 className="text-[15px] font-medium text-ink">
+						Last automatic run
+					</h2>
 					<span className="text-xs text-ink-3">
 						{recentRuns === undefined
 							? "Loading…"
@@ -324,7 +326,7 @@ function RecurringBillingSettingsPage() {
 				)}
 			</section>
 
-			<section className="grid gap-3 md:grid-cols-3">
+			<section className="grid gap-4 md:grid-cols-3">
 				<Metric
 					icon={Repeat2}
 					label="Active schedules"
@@ -580,8 +582,8 @@ function RecurringBillingSettingsPage() {
 				</SheetContent>
 			</Sheet>
 
-			<section className="space-y-3 border-t border-rule pt-2">
-				<div className="flex items-center justify-between py-3">
+			<section className="space-y-3">
+				<div className="flex items-center justify-between py-1">
 					<div>
 						<h2 className="text-base font-medium text-ink">Schedules</h2>
 						<p className="text-sm text-ink-3">
@@ -591,13 +593,13 @@ function RecurringBillingSettingsPage() {
 					<span className="text-sm text-ink-3">{schedules.length} total</span>
 				</div>
 				{schedules.length === 0 ? (
-					<div className="border border-dashed border-rule bg-paper-2 p-6 text-sm text-ink-3">
+					<div className="rounded-lg border border-dashed border-rule bg-paper p-6 text-sm text-ink-3">
 						No recurring schedules yet.
 					</div>
 				) : (
 					schedules.map((schedule) => (
 						<div
-							className="border border-rule bg-paper-2 p-5"
+							className="rounded-lg border border-rule bg-paper p-5"
 							key={schedule._id}
 						>
 							<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -691,9 +693,7 @@ function Field({
 }) {
 	return (
 		<div className="block space-y-1.5">
-			<span className="text-xs font-medium uppercase tracking-[0.08em] text-ink-3">
-				{label}
-			</span>
+			<span className="text-[13px] font-medium text-ink-2">{label}</span>
 			{children}
 		</div>
 	);
@@ -709,12 +709,14 @@ function Metric({
 	value: number;
 }) {
 	return (
-		<div className="border border-rule bg-paper-2 p-4">
-			<div className="flex items-center gap-2 text-xs uppercase tracking-[0.08em] text-ink-3">
-				<Icon className="h-4 w-4" />
+		<div className="rounded-lg border border-rule bg-paper p-5">
+			<div className="flex items-center gap-2 text-[13px] text-ink-2">
+				<Icon className="h-4 w-4 text-ink-3" />
 				{label}
 			</div>
-			<p className="mt-3 text-2xl font-semibold text-ink">{value}</p>
+			<p className="mt-3 font-num text-2xl font-medium tracking-tight text-ink">
+				{value}
+			</p>
 		</div>
 	);
 }
@@ -764,8 +766,8 @@ function ScheduleButton({
 
 function ScheduleDatum({ label, value }: { label: string; value: string }) {
 	return (
-		<div className="border border-rule bg-paper p-3">
-			<p className="text-xs uppercase tracking-[0.08em] text-ink-3">{label}</p>
+		<div className="rounded-md border border-rule-soft bg-paper-2 px-4 py-3">
+			<p className="text-xs text-ink-3">{label}</p>
 			<p className="mt-1 text-sm font-medium text-ink">{value}</p>
 		</div>
 	);

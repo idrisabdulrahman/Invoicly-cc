@@ -742,10 +742,8 @@ function SettingsPage() {
 		<div className="flex flex-col gap-8 pb-24">
 			<header className="flex flex-wrap items-end justify-between gap-5">
 				<div className="min-w-0">
-					<h1 className="text-3xl font-semibold tracking-[-0.025em] text-ink">
-						General
-					</h1>
-					<p className="mt-2 max-w-[560px] text-sm text-ink-3">
+					<h1 className="text-3xl text-ink">General</h1>
+					<p className="mt-2 max-w-[560px] text-sm leading-6 text-ink-3">
 						Manage your business profile, invoice defaults and payment details.
 					</p>
 				</div>
@@ -820,7 +818,7 @@ function SettingsPage() {
 								{profileBanner.setupRequired ? (
 									<div
 										role="status"
-										className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-brand-line bg-brand-soft px-5 py-4"
+										className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-brand-line bg-paper px-5 py-4"
 									>
 										<div className="min-w-0">
 											<p className="text-sm font-semibold text-ink">
@@ -855,7 +853,7 @@ function SettingsPage() {
 								{profileFlagged ? (
 									<div
 										role="status"
-										className="rounded-lg border border-warn-line bg-warn-soft px-4 py-3"
+										className="rounded-lg border border-warn-line bg-paper px-4 py-3"
 									>
 										<p className="text-sm font-medium text-warn">
 											Supplier profile flagged for review

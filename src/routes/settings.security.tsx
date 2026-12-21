@@ -221,241 +221,260 @@ function SecuritySettingsPage() {
 	}
 
 	return (
-		<div className="mx-auto w-full max-w-3xl space-y-6">
-			<div>
-				<h1 className="text-3xl font-semibold tracking-[-0.02em] text-ink">
-					Security
-				</h1>
-				<p className="mt-2 text-sm text-ink-3">
+		<div className="mx-auto w-full max-w-6xl space-y-8 pb-8">
+			<header>
+				<h1 className="text-3xl text-ink">Security</h1>
+				<p className="mt-2 max-w-[52ch] text-sm leading-6 text-ink-3">
 					Manage the sign-in providers attached to this account.
 				</p>
-			</div>
+			</header>
 
-			<section className="ui-panel rounded-lg border border-rule bg-paper-2">
-				<div className="flex items-center justify-between gap-3 border-b border-rule px-5 py-4">
-					<p className="text-sm font-medium text-ink">
-						Linked sign-in providers
-					</p>
-					<Button
-						type="button"
-						onClick={() => {
-							void refreshData();
-						}}
-						variant="outline"
-						className="h-9 rounded-md border-rule bg-transparent text-sm text-ink-2 hover:bg-paper-3"
-					>
-						Refresh
-					</Button>
-				</div>
-
-				<div className="space-y-3 px-5 py-5">
-					<p className="text-sm leading-6 text-ink-3">
-						Invoicly uses provider records internally to keep password and
-						Google sign-in attached to the same account. Users do not need those
-						internal identifiers.
-					</p>
-					{accounts.map((account) => (
-						<div
-							key={account.id}
-							className="flex flex-col gap-3 rounded-md border border-rule bg-paper px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-						>
-							<div>
-								<p className="text-sm font-medium capitalize text-ink">
-									{providerLabel(account.providerId)}
-								</p>
-								<p className="mt-1 max-w-md text-sm leading-6 text-ink-3">
-									{providerDescription(account.providerId)}
-								</p>
-							</div>
-							<div className="flex items-center gap-2">
-								<span className="inline-flex h-8 items-center rounded-md border border-rule px-3 text-xs font-medium text-ink-3">
-									Linked
-								</span>
-								{account.providerId !== "credential" && linkedCredential ? (
-									<Button
-										type="button"
-										onClick={() => {
-											void unlinkAccount(account.providerId, account.accountId);
-										}}
-										variant="outline"
-										className="h-9 rounded-md border-danger-line bg-transparent text-sm text-danger hover:bg-danger-soft"
-									>
-										Unlink
-									</Button>
-								) : null}
-							</div>
-						</div>
-					))}
-
-					{accounts.length === 0 ? (
-						<div className="flex items-start gap-3 rounded-md border border-rule bg-paper p-4">
-							<ShieldCheck className="mt-0.5 h-5 w-5 text-brand" />
-							<div>
-								<p className="text-sm font-medium text-ink">
-									No linked providers yet
-								</p>
-								<p className="mt-1 text-sm text-ink-3">
-									Add Google or keep using your password credential to access
-									this workspace.
-								</p>
-							</div>
-						</div>
-					) : null}
-
-					{!linkedGoogle ? (
-						<div className="rounded-md border border-rule bg-paper p-4">
-							<p className="text-sm font-medium text-ink">
-								Link your Google account
-							</p>
-							<p className="mt-1 text-sm text-ink-3">
-								Add Google as another way to access this account.
+			<div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+				<div className="min-w-0 space-y-6">
+					<section className="ui-panel rounded-lg border border-rule bg-paper">
+						<div className="flex items-center justify-between gap-3 border-b border-rule-soft px-6 py-5">
+							<p className="text-[15px] font-medium text-ink">
+								Linked sign-in providers
 							</p>
 							<Button
 								type="button"
 								onClick={() => {
-									void linkGoogle();
+									void refreshData();
 								}}
-								disabled={linkingGoogle}
-								className="mt-4 h-10 rounded-md bg-brand-hi px-4 text-sm font-medium text-brand-ink hover:brightness-90"
+								variant="outline"
+								className="h-9 rounded-md border-rule bg-transparent text-sm text-ink-2 hover:bg-paper-3"
 							>
-								{linkingGoogle ? "Redirecting..." : "Link Google account"}
+								Refresh
 							</Button>
 						</div>
-					) : (
-						<p className="text-sm text-brand">
-							Google is already linked to this account.
-						</p>
-					)}
-				</div>
-			</section>
 
-			<section className="ui-panel rounded-lg border border-rule bg-paper-2">
-				<div className="border-b border-rule px-5 py-4">
-					<h2 className="text-sm font-medium text-ink">Active sessions</h2>
-					<p className="mt-1 text-sm leading-6 text-ink-3">
-						Every device signed in to this account. Signing out the others
-						leaves this session active.
-					</p>
-				</div>
-
-				<div className="space-y-3 px-5 py-5">
-					{sessions.length === 0 ? (
-						<p className="text-sm text-ink-3">No session data is available.</p>
-					) : (
-						sessions.map((activeSession) => {
-							const isCurrent = activeSession.token === currentSessionToken;
-							return (
-								<div
-									key={activeSession.id}
-									className="flex flex-col gap-3 rounded-md border border-rule bg-paper px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-								>
-									<div className="flex items-start gap-3">
-										<Laptop className="mt-0.5 h-4 w-4 shrink-0 text-ink-3" />
-										<div className="min-w-0">
-											<p className="truncate text-sm font-medium text-ink">
-												{describeUserAgent(activeSession.userAgent)}
-											</p>
-											<p className="mt-1 text-xs text-ink-3">
-												{activeSession.ipAddress ?? "Unknown address"} ·{" "}
-												{formatSessionDate(activeSession.createdAt)}
-											</p>
-										</div>
-									</div>
-									<span
-										className={`inline-flex h-8 shrink-0 items-center rounded-md border px-3 text-xs font-medium ${
-											isCurrent
-												? "border-brand-line bg-brand-soft text-brand-on-soft"
-												: "border-rule text-ink-3"
-										}`}
-									>
-										{isCurrent ? "This session" : "Active"}
-									</span>
-								</div>
-							);
-						})
-					)}
-
-					<Button
-						type="button"
-						onClick={() => {
-							void signOutOtherSessions();
-						}}
-						disabled={revokingOthers || sessions.length <= 1}
-						variant="outline"
-						className="h-10 rounded-md border-rule bg-transparent text-sm font-medium text-ink-2 hover:bg-paper-3"
-					>
-						{revokingOthers ? "Signing out..." : "Sign out other sessions"}
-					</Button>
-				</div>
-			</section>
-
-			<section className="ui-panel rounded-lg border border-rule bg-paper-2">
-				<div className="border-b border-rule px-5 py-4">
-					<h2 className="text-sm font-medium text-ink">Change password</h2>
-					<p className="mt-1 text-sm leading-6 text-ink-3">
-						Use at least {MIN_PASSWORD_LENGTH} characters. Changing it signs out
-						every other session.
-					</p>
-				</div>
-
-				<form className="space-y-4 px-5 py-5" onSubmit={submitPasswordChange}>
-					<div className="space-y-1.5">
-						<Label htmlFor="security-current-password">Current password</Label>
-						<Input
-							id="security-current-password"
-							type="password"
-							autoComplete="current-password"
-							value={currentPassword}
-							onChange={(event) => setCurrentPassword(event.target.value)}
-						/>
-					</div>
-
-					<div className="space-y-1.5">
-						<Label htmlFor="security-new-password">New password</Label>
-						<Input
-							id="security-new-password"
-							type="password"
-							autoComplete="new-password"
-							value={newPassword}
-							onChange={(event) => setNewPassword(event.target.value)}
-						/>
-						<p className="text-xs text-ink-3">
-							{newPassword.length >= MIN_PASSWORD_LENGTH
-								? `At least ${MIN_PASSWORD_LENGTH} characters.`
-								: `${newPassword.length}/${MIN_PASSWORD_LENGTH} characters so far.`}
-						</p>
-					</div>
-
-					<div className="space-y-1.5">
-						<Label htmlFor="security-confirm-password">
-							Confirm new password
-						</Label>
-						<Input
-							id="security-confirm-password"
-							type="password"
-							autoComplete="new-password"
-							value={confirmPassword}
-							onChange={(event) => setConfirmPassword(event.target.value)}
-						/>
-						{confirmPassword.length > 0 && confirmPassword !== newPassword ? (
-							<p className="text-xs text-danger">
-								The passwords do not match yet.
+						<div className="space-y-4 px-6 py-6">
+							<p className="text-sm leading-6 text-ink-3">
+								Invoicly uses provider records internally to keep password and
+								Google sign-in attached to the same account. Users do not need
+								those internal identifiers.
 							</p>
-						) : null}
-					</div>
+							{accounts.map((account) => (
+								<div
+									key={account.id}
+									className="flex flex-col gap-3 rounded-md border border-rule-soft bg-paper-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-between"
+								>
+									<div>
+										<p className="text-sm font-medium capitalize text-ink">
+											{providerLabel(account.providerId)}
+										</p>
+										<p className="mt-1 max-w-md text-sm leading-6 text-ink-3">
+											{providerDescription(account.providerId)}
+										</p>
+									</div>
+									<div className="flex items-center gap-2">
+										<span className="inline-flex h-8 items-center rounded-md border border-rule px-3 text-xs font-medium text-ink-3">
+											Linked
+										</span>
+										{account.providerId !== "credential" && linkedCredential ? (
+											<Button
+												type="button"
+												onClick={() => {
+													void unlinkAccount(
+														account.providerId,
+														account.accountId,
+													);
+												}}
+												variant="outline"
+												className="h-9 rounded-md border-danger-line bg-transparent text-sm text-danger hover:bg-danger-soft"
+											>
+												Unlink
+											</Button>
+										) : null}
+									</div>
+								</div>
+							))}
 
-					<Button
-						type="submit"
-						disabled={!canChangePassword || changingPassword}
-						className="h-10 rounded-md bg-brand-hi px-4 text-sm font-medium text-brand-ink hover:brightness-90 disabled:cursor-not-allowed disabled:opacity-50"
-					>
-						{changingPassword ? "Updating..." : "Update password"}
-					</Button>
-				</form>
-			</section>
+							{accounts.length === 0 ? (
+								<div className="flex items-start gap-3 rounded-md border border-rule-soft bg-paper-2 p-4">
+									<ShieldCheck className="mt-0.5 h-5 w-5 text-brand" />
+									<div>
+										<p className="text-sm font-medium text-ink">
+											No linked providers yet
+										</p>
+										<p className="mt-1 text-sm text-ink-3">
+											Add Google or keep using your password credential to
+											access this workspace.
+										</p>
+									</div>
+								</div>
+							) : null}
+
+							{!linkedGoogle ? (
+								<div className="rounded-md border border-rule-soft bg-paper-2 p-4">
+									<p className="text-sm font-medium text-ink">
+										Link your Google account
+									</p>
+									<p className="mt-1 text-sm text-ink-3">
+										Add Google as another way to access this account.
+									</p>
+									<Button
+										type="button"
+										onClick={() => {
+											void linkGoogle();
+										}}
+										disabled={linkingGoogle}
+										className="mt-4 h-10 rounded-md bg-brand-hi px-4 text-sm font-medium text-brand-ink hover:brightness-90"
+									>
+										{linkingGoogle ? "Redirecting..." : "Link Google account"}
+									</Button>
+								</div>
+							) : (
+								<p className="text-sm text-brand">
+									Google is already linked to this account.
+								</p>
+							)}
+						</div>
+					</section>
+
+					<section className="ui-panel rounded-lg border border-rule bg-paper">
+						<div className="border-b border-rule-soft px-6 py-5">
+							<h2 className="text-[15px] font-medium text-ink">
+								Change password
+							</h2>
+							<p className="mt-1 text-sm leading-6 text-ink-3">
+								Use at least {MIN_PASSWORD_LENGTH} characters. Changing it signs
+								out every other session.
+							</p>
+						</div>
+
+						<form
+							className="space-y-4 px-6 py-6"
+							onSubmit={submitPasswordChange}
+						>
+							<div className="space-y-1.5">
+								<Label htmlFor="security-current-password">
+									Current password
+								</Label>
+								<Input
+									id="security-current-password"
+									type="password"
+									autoComplete="current-password"
+									value={currentPassword}
+									onChange={(event) => setCurrentPassword(event.target.value)}
+								/>
+							</div>
+
+							<div className="space-y-1.5">
+								<Label htmlFor="security-new-password">New password</Label>
+								<Input
+									id="security-new-password"
+									type="password"
+									autoComplete="new-password"
+									value={newPassword}
+									onChange={(event) => setNewPassword(event.target.value)}
+								/>
+								<p className="text-xs text-ink-3">
+									{newPassword.length >= MIN_PASSWORD_LENGTH
+										? `At least ${MIN_PASSWORD_LENGTH} characters.`
+										: `${newPassword.length}/${MIN_PASSWORD_LENGTH} characters so far.`}
+								</p>
+							</div>
+
+							<div className="space-y-1.5">
+								<Label htmlFor="security-confirm-password">
+									Confirm new password
+								</Label>
+								<Input
+									id="security-confirm-password"
+									type="password"
+									autoComplete="new-password"
+									value={confirmPassword}
+									onChange={(event) => setConfirmPassword(event.target.value)}
+								/>
+								{confirmPassword.length > 0 &&
+								confirmPassword !== newPassword ? (
+									<p className="text-xs text-danger">
+										The passwords do not match yet.
+									</p>
+								) : null}
+							</div>
+
+							<Button
+								type="submit"
+								disabled={!canChangePassword || changingPassword}
+								className="h-10 rounded-md bg-brand-hi px-4 text-sm font-medium text-brand-ink hover:brightness-90 disabled:cursor-not-allowed disabled:opacity-50"
+							>
+								{changingPassword ? "Updating..." : "Update password"}
+							</Button>
+						</form>
+					</section>
+				</div>
+
+				<div className="min-w-0 space-y-6">
+					<section className="ui-panel rounded-lg border border-rule bg-paper">
+						<div className="border-b border-rule-soft px-6 py-5">
+							<h2 className="text-[15px] font-medium text-ink">
+								Active sessions
+							</h2>
+							<p className="mt-1 text-sm leading-6 text-ink-3">
+								Every device signed in to this account. Signing out the others
+								leaves this session active.
+							</p>
+						</div>
+
+						<div className="space-y-3 px-6 py-6">
+							{sessions.length === 0 ? (
+								<p className="text-sm text-ink-3">
+									No session data is available.
+								</p>
+							) : (
+								sessions.map((activeSession) => {
+									const isCurrent = activeSession.token === currentSessionToken;
+									return (
+										<div
+											key={activeSession.id}
+											className="flex flex-col gap-3 rounded-md border border-rule-soft bg-paper-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-between"
+										>
+											<div className="flex items-start gap-3">
+												<Laptop className="mt-0.5 h-4 w-4 shrink-0 text-ink-3" />
+												<div className="min-w-0">
+													<p className="truncate text-sm font-medium text-ink">
+														{describeUserAgent(activeSession.userAgent)}
+													</p>
+													<p className="mt-1 text-xs text-ink-3">
+														{activeSession.ipAddress ?? "Unknown address"} ·{" "}
+														{formatSessionDate(activeSession.createdAt)}
+													</p>
+												</div>
+											</div>
+											<span
+												className={`inline-flex h-8 shrink-0 items-center rounded-md border px-3 text-xs font-medium ${
+													isCurrent
+														? "border-brand-line bg-brand-soft text-brand-on-soft"
+														: "border-rule text-ink-3"
+												}`}
+											>
+												{isCurrent ? "This session" : "Active"}
+											</span>
+										</div>
+									);
+								})
+							)}
+
+							<Button
+								type="button"
+								onClick={() => {
+									void signOutOtherSessions();
+								}}
+								disabled={revokingOthers || sessions.length <= 1}
+								variant="outline"
+								className="h-10 rounded-md border-rule bg-transparent text-sm font-medium text-ink-2 hover:bg-paper-3"
+							>
+								{revokingOthers ? "Signing out..." : "Sign out other sessions"}
+							</Button>
+						</div>
+					</section>
+				</div>
+			</div>
 
 			{errorMessage ? (
-				<p className="rounded-md border border-danger-line bg-danger-soft px-4 py-3 text-sm text-danger">
+				<p className="rounded-md border border-danger-line bg-paper px-4 py-3 text-sm text-danger">
 					{errorMessage}
 				</p>
 			) : null}

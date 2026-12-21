@@ -15,10 +15,12 @@ export type CalloutProps = {
 	};
 };
 
+// Quiet surface: colour lives in the hairline, icon and title, not a saturated
+// fill — the zen workbench reads as paper with a marked edge.
 const toneClass: Record<CalloutTone, string> = {
-	warn: "border-warn-line bg-warn-soft",
-	info: "border-info-line bg-info-soft",
-	bad: "border-danger-line bg-danger-soft",
+	warn: "border-warn-line bg-paper",
+	info: "border-rule bg-paper",
+	bad: "border-danger-line bg-paper",
 };
 
 const iconClass: Record<CalloutTone, string> = {

@@ -359,7 +359,7 @@ function PaymentRemindersSettingsPage() {
 
 	if (settingsError) {
 		return (
-			<div className="mx-auto max-w-6xl">
+			<div className="mx-auto w-full max-w-6xl">
 				<Callout tone="bad" title="Could not load reminder settings">
 					Check your connection and try again.
 				</Callout>
@@ -381,13 +381,11 @@ function PaymentRemindersSettingsPage() {
 	const queueEmpty = invoices.length === 0;
 
 	return (
-		<div className="mx-auto max-w-6xl space-y-6">
+		<div className="mx-auto w-full max-w-6xl space-y-8 pb-8">
 			<div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 				<div>
-					<h1 className="text-3xl font-semibold tracking-[-0.02em] text-ink">
-						Payment reminders
-					</h1>
-					<p className="mt-2 text-sm text-ink-3">
+					<h1 className="text-3xl text-ink">Payment reminders</h1>
+					<p className="mt-2 max-w-[68ch] text-sm leading-6 text-ink-3">
 						Find unpaid invoices, queue polite customer emails, and move
 						exceptions into internal review. This stays inside invoicing;
 						Invoicly does not add legal escalation tools.

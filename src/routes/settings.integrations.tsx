@@ -16,35 +16,35 @@ const upcomingIntegrations = [
 
 function IntegrationsSettingsPage() {
 	return (
-		<div className="mx-auto max-w-4xl space-y-6">
-			<div>
-				<h1 className="text-3xl font-semibold tracking-[-0.02em] text-ink">
-					Integrations
-				</h1>
-				<p className="mt-2 max-w-2xl text-sm text-ink-3">
+		<div className="mx-auto w-full max-w-6xl space-y-8 pb-8">
+			<header>
+				<h1 className="text-3xl text-ink">Integrations</h1>
+				<p className="mt-2 max-w-[52ch] text-sm leading-6 text-ink-3">
 					Connect Invoicly with payment tools. This area is not open yet.
 				</p>
-			</div>
+			</header>
 
-			<section className="rounded-md border border-rule bg-paper-2 p-5">
-				<div className="flex items-start gap-3">
-					<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-rule bg-paper text-brand">
-						<Lock className="h-5 w-5" />
-					</div>
-					<div>
-						<h2 className="text-sm font-medium text-ink">Coming soon</h2>
-						<p className="mt-1 max-w-2xl text-sm leading-6 text-ink-3">
+			<section className="rounded-lg border border-rule bg-paper p-6 sm:p-8">
+				<div className="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
+					<div className="min-w-0">
+						<div className="flex items-center gap-3">
+							<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-rule bg-paper-2 text-ink-2">
+								<Lock className="h-4 w-4" />
+							</div>
+							<h2 className="text-base font-medium text-ink">Coming soon</h2>
+						</div>
+						<p className="mt-4 max-w-[54ch] text-sm leading-6 text-ink-3">
 							Integrations are being prepared for a later release. For now, use
 							PDF and CSV exports from Compliance when you need to share records
 							with your accountant.
 						</p>
 					</div>
-				</div>
 
-				<div className="mt-6 grid gap-3 md:grid-cols-2">
-					{upcomingIntegrations.map((integration) => (
-						<IntegrationCard key={integration.title} {...integration} />
-					))}
+					<div className="grid gap-3">
+						{upcomingIntegrations.map((integration) => (
+							<IntegrationCard key={integration.title} {...integration} />
+						))}
+					</div>
 				</div>
 			</section>
 		</div>
@@ -61,15 +61,15 @@ function IntegrationCard({
 	body: string;
 }) {
 	return (
-		<div className="rounded-md border border-rule bg-paper px-4 py-4 opacity-70">
+		<div className="rounded-lg border border-rule bg-paper-2 p-5">
 			<div className="flex items-center justify-between gap-3">
 				<div className="text-ink-3">{icon}</div>
-				<span className="rounded-sm border border-rule bg-paper-2 px-2 py-1 text-xs text-ink-3">
+				<span className="rounded-full border border-rule px-2.5 py-0.5 text-xs text-ink-3">
 					Soon
 				</span>
 			</div>
 			<p className="mt-4 text-sm font-medium text-ink">{title}</p>
-			<p className="mt-1 text-xs leading-5 text-ink-3">{body}</p>
+			<p className="mt-1 text-[13px] leading-6 text-ink-3">{body}</p>
 		</div>
 	);
 }

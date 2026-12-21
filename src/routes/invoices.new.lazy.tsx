@@ -9,10 +9,14 @@ export const Route = createLazyFileRoute("/invoices/new")({
 function NewInvoice() {
 	const canMutate = useCanWrite();
 	return (
-		<div className="mx-auto max-w-295 px-4 pb-8 pt-2 sm:px-6">
-			{/* The composer renders its own headings below the fold; this gives the
-			 * page the single level-1 heading the shell's route contract expects. */}
-			<h1 className="sr-only">New invoice</h1>
+		<div className="mx-auto w-full max-w-[900px] px-0 pb-8 pt-2">
+			<header className="mb-5">
+				<h1 className="text-3xl text-ink">New invoice</h1>
+				<p className="mt-2 max-w-[60ch] text-sm leading-6 text-ink-3">
+					Compose the document, choose a client and a priced item, then preview
+					it before saving.
+				</p>
+			</header>
 			{canMutate ? (
 				<CreateInvoicePanel mode="page" />
 			) : (

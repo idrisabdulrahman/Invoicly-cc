@@ -457,12 +457,10 @@ function ComplianceSettingsPage() {
 	}, [workspace]);
 
 	return (
-		<div className="mx-auto max-w-6xl space-y-6">
+		<div className="mx-auto w-full max-w-6xl space-y-8 pb-8">
 			<div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
 				<div>
-					<h1 className="text-3xl font-semibold tracking-[-0.02em] text-ink">
-						Compliance
-					</h1>
+					<h1 className="text-3xl text-ink">Compliance</h1>
 					<p className="mt-2 max-w-2xl text-sm text-ink-3">
 						Keep business identity, Nigeria VAT settings, WHT notes, and
 						accountant-ready exports in one place. Informational only: use it to

@@ -1325,6 +1325,17 @@ body {
 /* Workbench canvas sits one step back so panels read as paper on a desk. */
 .hm-app {
   background-color: var(--hm-paper-2);
+  /* The workbench keeps Inter for body copy and dense UI, but page titles
+     share the landing/auth Instrument Sans display voice. */
+  --hm-font-display: "Instrument Sans", "Geist Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+.hm-app:not(.ts-auth-shell) main h1 {
+  font-family: var(--hm-font-display);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 
 /* Radius — `.hm` and `.hm-app` both round legacy utilities to the editorial
@@ -1411,10 +1422,10 @@ body {
 @layer base {
   .hm-display {
     font-family: var(--hm-font-display);
-    font-weight: 800;
+    font-weight: 500;
     font-style: normal;
-    line-height: 1.02;
-    letter-spacing: -0.032em;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
     color: var(--hm-ink);
     overflow-wrap: anywhere;
     min-width: 0;
@@ -1423,10 +1434,10 @@ body {
 
   .hm-title {
     font-family: var(--hm-font-display);
-    font-weight: 700;
+    font-weight: 500;
     font-style: normal;
     line-height: 1.16;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
     color: var(--hm-ink);
     overflow-wrap: anywhere;
     min-width: 0;

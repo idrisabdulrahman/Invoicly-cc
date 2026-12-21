@@ -159,10 +159,8 @@ function NewProductPage() {
 		<div className="flex h-full w-full flex-col gap-5">
 			<div className="flex items-start justify-between gap-4">
 				<div>
-					<h1 className="text-[26px] font-medium tracking-[-0.02em] text-ink">
-						New product
-					</h1>
-					<p className="mt-1 text-sm text-ink-3">
+					<h1 className="text-3xl text-ink">New product</h1>
+					<p className="mt-2 text-sm leading-6 text-ink-3">
 						Add a product or service to your catalog.
 					</p>
 				</div>

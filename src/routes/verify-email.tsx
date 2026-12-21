@@ -2,7 +2,6 @@ import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { InvoiclySymbol } from "#/components/brand/invoicly-symbol";
 import { ThemeToggle } from "#/components/theme/theme-toggle";
-import { AppLoader } from "#/components/ui/app-loader";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Spinner } from "#/components/ui/spinner";
@@ -38,7 +37,7 @@ export const Route = createFileRoute("/verify-email")({
 
 function VerifyEmailPage() {
 	const location = useLocation();
-	const { data: session, isPending } = authClient.useSession();
+	const { data: session } = authClient.useSession();
 	const [email, setEmail] = useState("");
 	const [resending, setResending] = useState(false);
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -111,9 +110,7 @@ function VerifyEmailPage() {
 
 			<main className="flex flex-1 items-center justify-center px-5 pb-10">
 				<div className="ui-panel w-full max-w-md rounded-[var(--hm-r-card)] border border-rule bg-paper p-6 sm:p-8">
-					{isPending ? (
-						<AppLoader label={null} />
-					) : verified ? (
+					{verified ? (
 						<div className="space-y-4">
 							<p
 								className="hm-label text-brand"

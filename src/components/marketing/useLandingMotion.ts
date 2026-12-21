@@ -94,171 +94,150 @@ export function useLandingMotion(
 		let cancelled = false;
 		let ctx: { revert: () => void } | undefined;
 
-		void loadGsapClient().then(
-			({ gsap, ScrollSmoother, ScrollTrigger, SplitText }) => {
-				if (cancelled) return;
+		void loadGsapClient().then(({ gsap, ScrollSmoother, ScrollTrigger }) => {
+			if (cancelled) return;
 
-				ctx = gsap.context(() => {
-					const mm = gsap.matchMedia();
+			ctx = gsap.context(() => {
+				const mm = gsap.matchMedia();
 
-					mm.add("(prefers-reduced-motion: no-preference)", () => {
-						// The auth-pending/redirect state renders a different tree
-						// with no wrapper — nothing to animate until the marketing
-						// markup mounts.
-						if (!document.getElementById("smooth-wrapper")) return;
+				mm.add("(prefers-reduced-motion: no-preference)", () => {
+					if (!document.getElementById("smooth-wrapper")) return;
 
-						// The smoother owns the scroll position while it is alive; the
-						// browser's own restoration fights it on refresh/back.
-						const previousRestoration = history.scrollRestoration;
-						history.scrollRestoration = "manual";
+					// The smoother owns the scroll position while it is alive; the
+					// browser's own restoration fights it on refresh/back.
+					const previousRestoration = history.scrollRestoration;
+					history.scrollRestoration = "manual";
 
-						const smoother = ScrollSmoother.create({
-							wrapper: "#smooth-wrapper",
-							content: "#smooth-content",
-							smooth: 1.1,
-							// Native scrolling on touch devices: smoothing there costs
-							// battery and fights the browser's own momentum/zoom.
-							smoothTouch: false,
-							// No data-speed/data-lag attributes exist in this markup,
-							// so the parallax scan would be pure overhead.
-							effects: false,
-							// normalizeScroll would take over touch and fixed/sticky
-							// positioning; the sticky nav must stay native.
-							normalizeScroll: false,
-						});
-						smootherRef.current = smoother;
-
-						// ── Hero headline — words rise out of a masked line ──
-						// No opacity fade here: the headline is the LCP element, and
-						// starting it at opacity 0 makes the browser record LCP only
-						// after the animation finishes.
-						const heading =
-							containerRef.current?.querySelector<HTMLElement>("[data-split]");
-						let split: InstanceType<GsapClient["SplitText"]> | undefined;
-						if (heading) {
-							split = SplitText.create(heading, {
-								type: "words,lines",
-								mask: "lines",
-								linesClass: "hm-split-line",
-							});
-							gsap.from(split.words, {
-								yPercent: 100,
-								duration: 0.8,
-								ease: EASE,
-								stagger: 0.045,
-							});
-						}
-
-						// ── Scroll reveals — fade + rise, played once ──
-						// `once: true` pins toggleActions to "play none none none":
-						// a reveal can never reverse itself back to invisible, which
-						// is what left sections blank after a hash jump.
-						for (const el of gsap.utils.toArray<HTMLElement>(
-							"[data-fade-scroll]",
-							containerRef.current,
-						)) {
-							gsap.from(el, {
-								opacity: 0,
-								y: 32,
-								duration: 0.7,
-								ease: EASE,
-								scrollTrigger: {
-									trigger: el,
-									start: "top 92%",
-									once: true,
-									invalidateOnRefresh: true,
-								},
-							});
-						}
-
-						// ── Number counters — count up when the stat enters ──
-						for (const el of gsap.utils.toArray<HTMLElement>(
-							"[data-count-to]",
-						)) {
-							const to = Number.parseFloat(el.dataset.countTo ?? "0");
-							const decimals = Number.parseInt(
-								el.dataset.countDecimals ?? "0",
-								10,
-							);
-							const prefix = el.dataset.countPrefix ?? "";
-							const suffix = el.dataset.countSuffix ?? "";
-							const obj = { v: 0 };
-							gsap.to(obj, {
-								v: to,
-								duration: 1.2,
-								ease: "power2.out",
-								scrollTrigger: { trigger: el, start: "top 88%", once: true },
-								onUpdate: () => {
-									el.textContent = `${prefix}${obj.v.toFixed(decimals)}${suffix}`;
-								},
-							});
-						}
-
-						// ── Magnetic CTAs — pull toward the cursor, spring back ──
-						const magnetCleanups: Array<() => void> = [];
-						for (const el of gsap.utils.toArray<HTMLElement>(
-							"[data-magnetic]",
-						)) {
-							const xTo = gsap.quickTo(el, "x", {
-								duration: 0.4,
-								ease: "power3",
-							});
-							const yTo = gsap.quickTo(el, "y", {
-								duration: 0.4,
-								ease: "power3",
-							});
-							const move = (e: PointerEvent) => {
-								const r = el.getBoundingClientRect();
-								xTo((e.clientX - (r.left + r.width / 2)) * 0.35);
-								yTo((e.clientY - (r.top + r.height / 2)) * 0.35);
-							};
-							const reset = () => {
-								xTo(0);
-								yTo(0);
-							};
-							el.addEventListener("pointermove", move);
-							el.addEventListener("pointerleave", reset);
-							magnetCleanups.push(() => {
-								el.removeEventListener("pointermove", move);
-								el.removeEventListener("pointerleave", reset);
-							});
-						}
-
-						// ── Land any incoming hash once the transform is live ──
-						// A hash present at first paint was already jumped to natively
-						// (correct before the smoother existed); re-land it now so the
-						// position matches the transformed scroll path. Refresh first,
-						// which also plays reveals whose trigger is already in view.
-						if (window.location.hash) {
-							gsap.delayedCall(0.2, () => {
-								const target = document.getElementById(
-									window.location.hash.replace(/^#/, ""),
-								);
-								if (!target) return;
-								ScrollTrigger.refresh();
-								smoother.scrollTo(target, false, NAV_OFFSET);
-							});
-						}
-
-						// Late layout work (fonts, images) shifts every trigger.
-						const onLoad = () => ScrollTrigger.refresh();
-						window.addEventListener("load", onLoad);
-						document.fonts?.ready.then(onLoad).catch(() => {});
-
-						return () => {
-							window.removeEventListener("load", onLoad);
-							for (const cleanup of magnetCleanups) cleanup();
-							split?.revert();
-							smootherRef.current = null;
-							smoother.kill();
-							history.scrollRestoration = previousRestoration;
-						};
+					const smoother = ScrollSmoother.create({
+						wrapper: "#smooth-wrapper",
+						content: "#smooth-content",
+						smooth: 1.1,
+						// Native scrolling on touch devices: smoothing there costs
+						// battery and fights the browser's own momentum/zoom.
+						smoothTouch: false,
+						// No data-speed/data-lag attributes exist in this markup,
+						// so the parallax scan would be pure overhead.
+						effects: false,
+						// normalizeScroll would take over touch and fixed/sticky
+						// positioning; the sticky nav must stay native.
+						normalizeScroll: false,
 					});
+					smootherRef.current = smoother;
 
-					return () => mm.revert();
-				}, containerRef);
-			},
-		);
+					// The hero headline rises via the CSS `ts-title-rise`
+					// animation from first paint, so GSAP never has to hide or
+					// re-split the LCP heading after hydration.
+
+					// ── Scroll reveals — fade + rise, played once ──
+					// Skip anything already in the viewport: the landing renders
+					// immediately on SSR, and hiding an element that is already
+					// visible reads as a blink when GSAP finishes loading.
+					// `once: true` pins toggleActions to "play none none none":
+					// a reveal can never reverse itself back to invisible, which
+					// is what left sections blank after a hash jump.
+					const viewportHeight = window.innerHeight;
+					for (const el of gsap.utils.toArray<HTMLElement>(
+						"[data-fade-scroll]",
+						containerRef.current,
+					)) {
+						const rect = el.getBoundingClientRect();
+						if (rect.bottom > 0 && rect.top < viewportHeight) continue;
+						gsap.from(el, {
+							opacity: 0,
+							y: 32,
+							duration: 0.7,
+							ease: EASE,
+							scrollTrigger: {
+								trigger: el,
+								start: "top 92%",
+								once: true,
+								invalidateOnRefresh: true,
+							},
+						});
+					}
+
+					// ── Number counters — count up when the stat enters ──
+					for (const el of gsap.utils.toArray<HTMLElement>("[data-count-to]")) {
+						const to = Number.parseFloat(el.dataset.countTo ?? "0");
+						const decimals = Number.parseInt(
+							el.dataset.countDecimals ?? "0",
+							10,
+						);
+						const prefix = el.dataset.countPrefix ?? "";
+						const suffix = el.dataset.countSuffix ?? "";
+						const obj = { v: 0 };
+						gsap.to(obj, {
+							v: to,
+							duration: 1.2,
+							ease: "power2.out",
+							scrollTrigger: { trigger: el, start: "top 88%", once: true },
+							onUpdate: () => {
+								el.textContent = `${prefix}${obj.v.toFixed(decimals)}${suffix}`;
+							},
+						});
+					}
+
+					// ── Magnetic CTAs — pull toward the cursor, spring back ──
+					const magnetCleanups: Array<() => void> = [];
+					for (const el of gsap.utils.toArray<HTMLElement>("[data-magnetic]")) {
+						const xTo = gsap.quickTo(el, "x", {
+							duration: 0.4,
+							ease: "power3",
+						});
+						const yTo = gsap.quickTo(el, "y", {
+							duration: 0.4,
+							ease: "power3",
+						});
+						const move = (e: PointerEvent) => {
+							const r = el.getBoundingClientRect();
+							xTo((e.clientX - (r.left + r.width / 2)) * 0.35);
+							yTo((e.clientY - (r.top + r.height / 2)) * 0.35);
+						};
+						const reset = () => {
+							xTo(0);
+							yTo(0);
+						};
+						el.addEventListener("pointermove", move);
+						el.addEventListener("pointerleave", reset);
+						magnetCleanups.push(() => {
+							el.removeEventListener("pointermove", move);
+							el.removeEventListener("pointerleave", reset);
+						});
+					}
+
+					// ── Land any incoming hash once the transform is live ──
+					// A hash present at first paint was already jumped to natively
+					// (correct before the smoother existed); re-land it now so the
+					// position matches the transformed scroll path. Refresh first,
+					// which also plays reveals whose trigger is already in view.
+					if (window.location.hash) {
+						gsap.delayedCall(0.2, () => {
+							const target = document.getElementById(
+								window.location.hash.replace(/^#/, ""),
+							);
+							if (!target) return;
+							ScrollTrigger.refresh();
+							smoother.scrollTo(target, false, NAV_OFFSET);
+						});
+					}
+
+					// Late layout work (fonts, images) shifts every trigger.
+					const onLoad = () => ScrollTrigger.refresh();
+					window.addEventListener("load", onLoad);
+					document.fonts?.ready.then(onLoad).catch(() => {});
+
+					return () => {
+						window.removeEventListener("load", onLoad);
+						for (const cleanup of magnetCleanups) cleanup();
+						smootherRef.current = null;
+						smoother.kill();
+						history.scrollRestoration = previousRestoration;
+					};
+				});
+
+				return () => mm.revert();
+			}, containerRef);
+		});
 
 		return () => {
 			cancelled = true;

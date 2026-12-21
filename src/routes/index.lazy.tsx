@@ -20,7 +20,6 @@ import {
 } from "#/components/marketing/MarketingLayout";
 import { PricingSection } from "#/components/marketing/PricingSection";
 import { useLandingMotion } from "#/components/marketing/useLandingMotion";
-import { AppLoader } from "#/components/ui/app-loader";
 import { authClient } from "#/lib/auth-client";
 
 export const Route = createLazyFileRoute("/")({
@@ -37,9 +36,12 @@ function LandingPage() {
 	const { data: session, isPending: sessionPending } = authClient.useSession();
 	const containerRef = useRef<HTMLDivElement>(null);
 
-	// The marketing markup (with #smooth-wrapper) only renders once the session
-	// is resolved and there's no user — gate motion init on that.
-	const ready = !sessionPending && !session?.user;
+	// The marketing markup renders immediately on the server and first paint —
+	// gating on the session showed a full-screen spinner before every visit and
+	// delayed the hero/LCP. Motion starts as soon as the markup is present; a
+	// signed-in visitor is redirected by the effect below and the cleanup
+	// reverts GSAP.
+	const ready = !session?.user;
 	const scrollToHash = useLandingMotion(containerRef, ready);
 
 	useEffect(() => {
@@ -61,14 +63,6 @@ function LandingPage() {
 		return () => cancelAnimationFrame(frame);
 	}, [ready, hash, scrollToHash]);
 
-	if (sessionPending || session?.user) {
-		return (
-			<div className="hm flex min-h-screen items-center justify-center bg-paper">
-				<AppLoader label={null} />
-			</div>
-		);
-	}
-
 	return (
 		<div ref={containerRef} className="hm min-h-screen">
 			{/* Keep the sticky nav above the landing content. */}
@@ -82,10 +76,13 @@ function LandingPage() {
 							className="ts-instrument"
 							aria-labelledby="hero-title"
 						>
-							<h1 id="hero-title" data-split className="ts-title">
-								Getting paid shouldn&apos;t
-								<br />
-								feel like begging.
+							<h1 id="hero-title" className="ts-title">
+								<span className="ts-title-line">
+									<span>Getting paid shouldn&apos;t</span>
+								</span>
+								<span className="ts-title-line">
+									<span>feel like begging.</span>
+								</span>
 							</h1>
 							<p className="ts-context">
 								Reminders go out on your schedule, in plain language. Following

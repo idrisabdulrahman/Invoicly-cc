@@ -6,7 +6,6 @@ import { type GsapClient, loadGsapClient } from "./gsap-client";
 const useIsoLayoutEffect =
 	typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
-const REVEAL_FROM = { opacity: 0, y: 8 } as const;
 const REVEAL_TO = {
 	opacity: 1,
 	y: 0,
@@ -26,10 +25,25 @@ export function useMarketingMotion(): void {
 			mm = gsap.matchMedia();
 
 			mm.add("(prefers-reduced-motion: no-preference)", () => {
-				ScrollTrigger.batch("[data-fade-scroll]", {
+				// Marketing pages render on the server and paint immediately. Only
+				// hide elements that start below the fold, so an already-visible
+				// hero or heading never blinks off when GSAP finishes loading.
+				const viewportHeight = window.innerHeight;
+				const belowFold = gsap.utils
+					.toArray<HTMLElement>("[data-fade-scroll]")
+					.filter((element) => {
+						const rect = element.getBoundingClientRect();
+						return rect.top >= viewportHeight || rect.bottom <= 0;
+					});
+				if (belowFold.length === 0) return;
+
+				gsap.set(belowFold, { opacity: 0, y: 8 });
+				ScrollTrigger.batch(belowFold, {
 					start: "top 88%",
 					once: true,
-					onEnter: (batch) => gsap.fromTo(batch, REVEAL_FROM, REVEAL_TO),
+					onEnter: (batch) => {
+						gsap.to(batch, REVEAL_TO);
+					},
 				});
 			});
 		});

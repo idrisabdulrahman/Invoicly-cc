@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 import { cn } from "#/utils/cn";
 
@@ -8,23 +8,28 @@ interface RouteTransitionProps {
 	className?: string;
 }
 
+/**
+ * Subtle settle on dashboard route changes.
+ *
+ * The previous `AnimatePresence mode="wait"` faded the old page to opacity 0
+ * for 180ms before mounting the next one, so every navigation passed through a
+ * blank frame. The new page now mounts immediately at full opacity and only
+ * settles a few pixels into place — no blank gap, no flash.
+ */
 export function RouteTransition({
 	routeKey,
 	children,
 	className,
 }: RouteTransitionProps) {
 	return (
-		<AnimatePresence mode="wait" initial={false}>
-			<motion.div
-				key={routeKey}
-				className={cn("w-full", className)}
-				initial={{ opacity: 0, y: 8 }}
-				animate={{ opacity: 1, y: 0 }}
-				exit={{ opacity: 0 }}
-				transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-			>
-				{children}
-			</motion.div>
-		</AnimatePresence>
+		<motion.div
+			key={routeKey}
+			className={cn("w-full", className)}
+			initial={{ opacity: 1, y: 6 }}
+			animate={{ opacity: 1, y: 0 }}
+			transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+		>
+			{children}
+		</motion.div>
 	);
 }

@@ -46,6 +46,15 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 		],
 		links: [
 			{
+				// Marketing and auth paint in Instrument Sans; preload the 30 KB
+				// variable face so the first paint never swaps from the fallback.
+				rel: "preload",
+				href: "/fonts/instrument-sans-latin-var.woff2",
+				as: "font",
+				type: "font/woff2",
+				crossOrigin: "anonymous",
+			},
+			{
 				rel: "stylesheet",
 				href: appCss,
 			},

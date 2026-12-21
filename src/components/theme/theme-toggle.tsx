@@ -3,9 +3,7 @@ import { Button } from "#/components/ui/button";
 import { useTheme } from "./theme-provider";
 
 export function ThemeToggle({ className }: { className?: string }) {
-	const { theme, toggleTheme } = useTheme();
-	const isLight = theme === "light";
-	const Icon = isLight ? Moon : Sun;
+	const { toggleTheme } = useTheme();
 
 	return (
 		<Button
@@ -13,11 +11,15 @@ export function ThemeToggle({ className }: { className?: string }) {
 			variant="ghost"
 			size="icon"
 			className={className}
-			aria-label={isLight ? "Switch to dark mode" : "Switch to light mode"}
-			title={isLight ? "Switch to dark mode" : "Switch to light mode"}
+			aria-label="Switch between light and dark mode"
+			title="Switch between light and dark mode"
 			onClick={toggleTheme}
 		>
-			<Icon className="h-4 w-4" />
+			{/* Both icons render on the server and CSS reveals the one matching the
+			    persisted theme, so SSR never mismatches hydration when the inline
+			    head script has already applied light mode. */}
+			<Moon className="block h-4 w-4 dark:hidden" aria-hidden="true" />
+			<Sun className="hidden h-4 w-4 dark:block" aria-hidden="true" />
 		</Button>
 	);
 }

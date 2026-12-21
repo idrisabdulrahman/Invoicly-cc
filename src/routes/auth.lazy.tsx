@@ -4,11 +4,11 @@ import {
 	useLocation,
 	useNavigate,
 } from "@tanstack/react-router";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Keyboard } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { InvoiclySymbol } from "#/components/brand/invoicly-symbol";
 import { ThemeToggle } from "#/components/theme/theme-toggle";
-import { AppLoader } from "#/components/ui/app-loader";
 import { Button } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { Icons } from "#/components/ui/icons";
@@ -30,6 +30,9 @@ export const Route = createLazyFileRoute("/auth")({
 type Mode = "sign-in" | "sign-up" | "forgot" | "reset";
 const pendingBusinessNameKey = "invoicly.pending-business-name";
 const authSubmitRetryDelaysMs = [350, 900, 1800] as const;
+const AUTH_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const useIsoLayoutEffect =
+	typeof window !== "undefined" ? useLayoutEffect : useEffect;
 // Kept in step with `emailAndPassword.minPasswordLength` in `src/lib/auth.ts`:
 // the server rejects anything shorter when a password is *set* (sign-up, reset).
 // Sign-in deliberately stays permissive, because the policy only applies when a
@@ -177,6 +180,7 @@ function AuthPage() {
 	const location = useLocation();
 	const { data: session, isPending: sessionPending } = authClient.useSession();
 	const { ensure: ensureWorkspaceContext } = useWorkspaceActions();
+	const reduceMotion = useReducedMotion();
 
 	const search = useMemo(() => {
 		const rawMode = searchStringValue(location.search, "mode");
@@ -205,6 +209,9 @@ function AuthPage() {
 	const [googleSubmitting, setGoogleSubmitting] = useState(false);
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 	const [successMessage, setSuccessMessage] = useState<string | null>(null);
+	// Server HTML renders the real form immediately; controls stay disabled
+	// until React attaches its handlers so a pre-hydration click or keystroke
+	// cannot be silently dropped. Styling is unchanged while hydrating.
 	const [hydrated, setHydrated] = useState(false);
 	// Set when the address still has to be confirmed: after sign-up, after the
 	// blocked sign-in, or when a session arrives for an unverified user.
@@ -242,24 +249,20 @@ function AuthPage() {
 	};
 
 	useEffect(() => {
+		if (typeof window !== "undefined") {
+			try {
+				const savedPreference = window.localStorage.getItem(
+					"invoicly.remember-me",
+				);
+				if (savedPreference === "false") {
+					setRememberMe(false);
+				}
+			} catch {
+				// Storage unavailable — keep the default checked state.
+			}
+		}
 		setHydrated(true);
 	}, []);
-
-	useEffect(() => {
-		if (!hydrated) return;
-		if (typeof window === "undefined") return;
-
-		const savedPreference = window.localStorage.getItem("invoicly.remember-me");
-		if (savedPreference === "false") {
-			setRememberMe(false);
-		}
-	}, [hydrated]);
-
-	useEffect(() => {
-		if (!hydrated) return;
-		if (typeof window === "undefined") return;
-		window.localStorage.setItem("invoicly.remember-me", String(rememberMe));
-	}, [hydrated, rememberMe]);
 
 	useEffect(() => {
 		if (search.mode === "reset" && search.token) {
@@ -560,24 +563,30 @@ function AuthPage() {
 				: mode === "reset"
 					? "Set a new password for your account."
 					: "Enter your account details to continue.";
+	const authTitle = awaitingVerification
+		? "Check your inbox"
+		: mode === "sign-up"
+			? "Open your workspace"
+			: mode === "forgot"
+				? "Reset your password"
+				: mode === "reset"
+					? "Choose a new password"
+					: "Sign in to Invoicly";
+	const panelKey = awaitingVerification ? "verification" : mode;
+	const switchMode = (next: Mode) => {
+		setMode(next);
+		setErrorMessage(null);
+		setSuccessMessage(null);
+	};
 
-	if (
-		!hydrated ||
-		sessionPending ||
-		(session?.user && session.user.emailVerified !== false)
-	) {
-		// Transient pre-redirect gate, never provisioning: bare spinner.
-		return (
-			<div className="hm-app flex min-h-screen items-center justify-center bg-paper">
-				<AppLoader label={null} />
-			</div>
-		);
-	}
-
+	// The form renders immediately on the server and first paint so signed-out
+	// visitors never see a full-page spinner before the sign-in form. A verified
+	// session is redirected by the effect above. The auth form itself is public,
+	// so rendering it while the session request is in flight leaks nothing.
 	return (
 		<div className="hm-app ts-auth-shell min-h-screen bg-paper text-ink">
 			<ThemeToggle className="ts-auth__theme" />
-			<div className="ts-auth">
+			<div className="ts-auth" data-hydrated={hydrated}>
 				<aside className="ts-auth__aside">
 					<Link to="/" className="ts-auth__brand">
 						<InvoiclySymbol className="h-7 w-auto" />
@@ -602,373 +611,475 @@ function AuthPage() {
 
 				<main className="ts-auth__main">
 					<div className="ts-auth__panel">
-						{mode !== "forgot" && mode !== "reset" && !awaitingVerification ? (
-							<div
-								className="ts-auth__tabs"
-								role="tablist"
-								aria-label="Authentication mode"
-							>
-								<button
-									type="button"
-									role="tab"
-									aria-selected={mode === "sign-in"}
-									onClick={() => setMode("sign-in")}
-									className="ts-auth__tab"
+						<AuthPanelHeight>
+							{!awaitingVerification ? (
+								<div
+									className="ts-auth__tabs"
+									role="tablist"
+									aria-label="Authentication mode"
 								>
-									Sign in
-								</button>
-								<button
-									type="button"
-									role="tab"
-									aria-selected={mode === "sign-up"}
-									onClick={() => setMode("sign-up")}
-									className="ts-auth__tab"
-								>
-									Sign up
-								</button>
-							</div>
-						) : null}
-
-						<header className="ts-auth__header">
-							<h1 className="ts-auth__title">
-								{awaitingVerification
-									? "Check your inbox"
-									: mode === "sign-up"
-										? "Open your workspace"
-										: mode === "forgot"
-											? "Reset your password"
-											: mode === "reset"
-												? "Choose a new password"
-												: "Sign in to Invoicly"}
-							</h1>
-							<p className="ts-auth__desc">{pageDescription}</p>
-						</header>
-
-						{awaitingVerification ? (
-							<div className="ts-auth__stack">
-								<p className="ts-auth__notice ts-auth__notice--warn">
-									We sent a verification link to{" "}
-									<span className="font-medium">{awaitingVerification}</span>.
-									Open it to finish signing in. The link expires in one hour.
-								</p>
-
-								{errorMessage ? (
-									<p
-										role="alert"
-										className="ts-auth__notice ts-auth__notice--error"
-									>
-										{errorMessage}
-									</p>
-								) : null}
-
-								{successMessage ? (
-									<p
-										role="status"
-										className="ts-auth__notice ts-auth__notice--warn"
-									>
-										{successMessage}
-									</p>
-								) : null}
-
-								<Button
-									type="button"
-									onClick={() => {
-										void onResendVerification();
-									}}
-									disabled={resendingVerification}
-									className="ts-button ts-button--solid ts-auth__submit w-full"
-								>
-									{resendingVerification ? (
-										<>
-											<Spinner size={16} />
-											Sending
-										</>
-									) : (
-										"Resend verification email"
-									)}
-								</Button>
-
-								<button
-									type="button"
-									onClick={() => {
-										setAwaitingVerification(null);
-										setMode("sign-in");
-										setErrorMessage(null);
-										setSuccessMessage(null);
-										if (session?.user) void authClient.signOut();
-									}}
-									className="ts-auth__back"
-								>
-									Back to sign in
-								</button>
-							</div>
-						) : (
-							<>
-								{mode === "sign-in" ? (
-									<div className="ts-auth__google-wrap">
-										<Button
-											type="button"
-											variant="outline"
-											onClick={() => {
-												void onGoogleSignIn();
-											}}
-											disabled={googleSubmitting || submitting}
-											className="ts-button ts-auth__google w-full"
-										>
-											{googleSubmitting ? (
-												<>
-													<Spinner size={16} />
-													Opening Google
-												</>
-											) : (
-												<>
-													<Icons.Google className="h-4 w-4" />
-													Continue with Google
-												</>
-											)}
-										</Button>
-										<p className="ts-auth__helper">
-											Use the Google account whose address matches your Invoicly
-											account.
-										</p>
-										<div className="ts-auth__divider">
-											<span>or use email</span>
-										</div>
-									</div>
-								) : null}
-
-								<form onSubmit={onSubmit} className="ts-auth__form">
-									{mode === "sign-up" ? (
-										<Field label="Name" htmlFor="name">
-											<Input
-												id="name"
-												value={name}
-												onChange={(event) => setName(event.target.value)}
-												placeholder="Jane Doe"
-												className="ts-auth__input"
-											/>
-										</Field>
-									) : null}
-
-									{mode === "sign-up" ? (
-										<Field label="Business name" htmlFor="businessName">
-											<Input
-												id="businessName"
-												value={businessName}
-												onChange={(event) =>
-													setBusinessName(event.target.value)
-												}
-												placeholder="Acme Ventures Ltd"
-												className="ts-auth__input"
-											/>
-										</Field>
-									) : null}
-
-									{mode !== "reset" ? (
-										<Field label="Email" htmlFor="email">
-											<Input
-												id="email"
-												type="email"
-												value={email}
-												onChange={(event) => setEmail(event.target.value)}
-												placeholder="name@domain.com"
-												className="ts-auth__input"
-											/>
-										</Field>
-									) : null}
-
-									{mode !== "forgot" ? (
-										<Field
-											label="Password"
-											htmlFor="password"
-											hint={
-												<CapsLockBadge
-													active={capsLockOn && capsField === "password"}
-												/>
-											}
-											description={passwordHint}
-											descriptionId="password-description"
-										>
-											<Input
-												id="password"
-												type="password"
-												value={password}
-												aria-describedby={
-													passwordHint ? "password-description" : undefined
-												}
-												onChange={(event) => setPassword(event.target.value)}
-												onKeyDown={readCapsLock}
-												onKeyUp={readCapsLock}
-												onPointerDown={readCapsLock}
-												onFocus={focusCapsField}
-												onBlur={blurCapsField}
-												placeholder={
-													mode === "reset"
-														? "Enter a new password"
-														: "Enter your password"
-												}
-												className="ts-auth__input"
-											/>
-										</Field>
-									) : null}
-
-									{mode === "sign-up" || mode === "reset" ? (
-										<Field
-											label="Confirm password"
-											htmlFor="confirmPassword"
-											hint={
-												<CapsLockBadge
-													active={capsLockOn && capsField === "confirmPassword"}
-												/>
-											}
-											description={confirmPasswordHint}
-											descriptionId="confirm-password-description"
-											descriptionTone="danger"
-										>
-											<Input
-												id="confirmPassword"
-												type="password"
-												value={confirmPassword}
-												aria-describedby={
-													confirmPasswordHint
-														? "confirm-password-description"
-														: undefined
-												}
-												onChange={(event) =>
-													setConfirmPassword(event.target.value)
-												}
-												onKeyDown={readCapsLock}
-												onKeyUp={readCapsLock}
-												onPointerDown={readCapsLock}
-												onFocus={focusCapsField}
-												onBlur={blurCapsField}
-												placeholder="Confirm your password"
-												className="ts-auth__input"
-											/>
-										</Field>
-									) : null}
-
-									{mode === "sign-in" ? (
-										<div className="ts-auth__meta-row">
-											<label
-												htmlFor="rememberMe"
-												className="ts-auth__check-label"
-											>
-												<Checkbox
-													id="rememberMe"
-													checked={rememberMe}
-													onCheckedChange={(checked) =>
-														setRememberMe(checked === true)
-													}
-													className="ts-auth__checkbox"
-												/>
-												Keep me signed in
-											</label>
-											<button
-												type="button"
-												onClick={() => {
-													setMode("forgot");
-													setErrorMessage(null);
-													setSuccessMessage(null);
-												}}
-												className="ts-auth__link"
-											>
-												Forgot password?
-											</button>
-										</div>
-									) : null}
-
-									{errorMessage ? (
-										<p
-											role="alert"
-											className="ts-auth__notice ts-auth__notice--error"
-										>
-											{errorMessage}
-										</p>
-									) : null}
-
-									{successMessage ? (
-										<p
-											role="status"
-											className="ts-auth__notice ts-auth__notice--warn"
-										>
-											{successMessage}
-										</p>
-									) : null}
-
-									<Button
-										type="submit"
-										disabled={!canSubmit || submitting}
-										className="ts-button ts-button--solid ts-auth__submit w-full"
-									>
-										{submitting ? (
-											<>
-												<Spinner size={16} />
-												Working
-											</>
-										) : mode === "forgot" ? (
-											"Send reset email"
-										) : mode === "reset" ? (
-											"Update password"
-										) : mode === "sign-up" ? (
-											"Create account"
-										) : (
-											"Log in"
-										)}
-									</Button>
-
-									{isRecoveryMode ? (
-										<button
-											type="button"
-											onClick={() => {
-												setMode("sign-in");
-												setErrorMessage(null);
-												setSuccessMessage(null);
-											}}
-											className="ts-auth__back"
-										>
-											Back to sign in
-										</button>
-									) : null}
-								</form>
-							</>
-						)}
-
-						<div className="ts-auth__footer">
-							{mode === "sign-in" ? (
-								<p>
-									Need an account?{" "}
 									<button
 										type="button"
-										onClick={() => {
-											setMode("sign-up");
-											setAwaitingVerification(null);
-											setErrorMessage(null);
-											setSuccessMessage(null);
-										}}
-										className="ts-auth__link"
+										role="tab"
+										aria-selected={mode !== "sign-up"}
+										disabled={!hydrated}
+										onClick={() => switchMode("sign-in")}
+										className="ts-auth__tab"
 									>
-										Request access
+										Sign in
+										{mode !== "sign-up" ? (
+											<motion.span
+												layoutId="auth-tab-indicator"
+												aria-hidden="true"
+												className="ts-auth__tab-indicator"
+												transition={
+													reduceMotion
+														? { duration: 0 }
+														: { type: "tween", duration: 0.22, ease: AUTH_EASE }
+												}
+											/>
+										) : null}
 									</button>
-								</p>
-							) : (
-								<p>
-									By continuing you agree to our{" "}
-									<a href="/terms" className="ts-auth__link">
-										Terms
-									</a>{" "}
-									and{" "}
-									<a href="/privacy" className="ts-auth__link">
-										Privacy
-									</a>
-									.
-								</p>
-							)}
-						</div>
+									<button
+										type="button"
+										role="tab"
+										aria-selected={mode === "sign-up"}
+										disabled={!hydrated}
+										onClick={() => switchMode("sign-up")}
+										className="ts-auth__tab"
+									>
+										Sign up
+										{mode === "sign-up" ? (
+											<motion.span
+												layoutId="auth-tab-indicator"
+												aria-hidden="true"
+												className="ts-auth__tab-indicator"
+												transition={
+													reduceMotion
+														? { duration: 0 }
+														: { type: "tween", duration: 0.22, ease: AUTH_EASE }
+												}
+											/>
+										) : null}
+									</button>
+								</div>
+							) : null}
+
+							<AnimatePresence mode="wait" initial={false}>
+								<motion.div
+									key={panelKey}
+									initial={{ opacity: 0, y: 6 }}
+									animate={{ opacity: 1, y: 0 }}
+									exit={{
+										opacity: 0,
+										y: -4,
+										transition: {
+											duration: reduceMotion ? 0 : 0.12,
+											ease: AUTH_EASE,
+										},
+									}}
+									transition={{
+										duration: reduceMotion ? 0 : 0.18,
+										ease: AUTH_EASE,
+									}}
+								>
+									<header className="ts-auth__header">
+										<h1 className="ts-auth__title">{authTitle}</h1>
+										<p className="ts-auth__desc">{pageDescription}</p>
+									</header>
+
+									{awaitingVerification ? (
+										<div className="ts-auth__stack">
+											<p className="ts-auth__notice ts-auth__notice--warn">
+												We sent a verification link to{" "}
+												<span className="font-medium">
+													{awaitingVerification}
+												</span>
+												. Open it to finish signing in. The link expires in one
+												hour.
+											</p>
+
+											{errorMessage ? (
+												<p
+													role="alert"
+													className="ts-auth__notice ts-auth__notice--error"
+												>
+													{errorMessage}
+												</p>
+											) : null}
+
+											{successMessage ? (
+												<p
+													role="status"
+													className="ts-auth__notice ts-auth__notice--warn"
+												>
+													{successMessage}
+												</p>
+											) : null}
+
+											<Button
+												type="button"
+												onClick={() => {
+													void onResendVerification();
+												}}
+												disabled={!hydrated || resendingVerification}
+												className="ts-button ts-button--solid ts-auth__submit w-full"
+											>
+												{resendingVerification ? (
+													<>
+														<Spinner size={16} />
+														Sending
+													</>
+												) : (
+													"Resend verification email"
+												)}
+											</Button>
+
+											<button
+												type="button"
+												disabled={!hydrated}
+												onClick={() => {
+													setAwaitingVerification(null);
+													setMode("sign-in");
+													setErrorMessage(null);
+													setSuccessMessage(null);
+													if (session?.user) void authClient.signOut();
+												}}
+												className="ts-auth__back"
+											>
+												Back to sign in
+											</button>
+										</div>
+									) : (
+										<>
+											{mode === "sign-in" ? (
+												<div className="ts-auth__google-wrap">
+													<Button
+														type="button"
+														variant="outline"
+														onClick={() => {
+															void onGoogleSignIn();
+														}}
+														disabled={
+															!hydrated || googleSubmitting || submitting
+														}
+														className="ts-button ts-auth__google w-full"
+													>
+														{googleSubmitting ? (
+															<>
+																<Spinner size={16} />
+																Opening Google
+															</>
+														) : (
+															<>
+																<Icons.Google className="h-4 w-4" />
+																Continue with Google
+															</>
+														)}
+													</Button>
+													<p className="ts-auth__helper">
+														Use the Google account whose address matches your
+														Invoicly account.
+													</p>
+													<div className="ts-auth__divider">
+														<span>or use email</span>
+													</div>
+												</div>
+											) : null}
+
+											<form onSubmit={onSubmit} className="ts-auth__form">
+												{mode === "sign-up" ? (
+													<Field label="Name" htmlFor="name">
+														<Input
+															id="name"
+															disabled={!hydrated}
+															value={name}
+															onChange={(event) => setName(event.target.value)}
+															placeholder="Jane Doe"
+															className="ts-auth__input"
+														/>
+													</Field>
+												) : null}
+
+												{mode === "sign-up" ? (
+													<Field label="Business name" htmlFor="businessName">
+														<Input
+															id="businessName"
+															disabled={!hydrated}
+															value={businessName}
+															onChange={(event) =>
+																setBusinessName(event.target.value)
+															}
+															placeholder="Acme Ventures Ltd"
+															className="ts-auth__input"
+														/>
+													</Field>
+												) : null}
+
+												{mode !== "reset" ? (
+													<Field label="Email" htmlFor="email">
+														<Input
+															id="email"
+															type="email"
+															disabled={!hydrated}
+															value={email}
+															onChange={(event) => setEmail(event.target.value)}
+															placeholder="name@domain.com"
+															className="ts-auth__input"
+														/>
+													</Field>
+												) : null}
+
+												{mode !== "forgot" ? (
+													<Field
+														label="Password"
+														htmlFor="password"
+														hint={
+															<CapsLockBadge
+																active={capsLockOn && capsField === "password"}
+															/>
+														}
+														description={passwordHint}
+														descriptionId="password-description"
+													>
+														<Input
+															id="password"
+															type="password"
+															disabled={!hydrated}
+															value={password}
+															aria-describedby={
+																passwordHint
+																	? "password-description"
+																	: undefined
+															}
+															onChange={(event) =>
+																setPassword(event.target.value)
+															}
+															onKeyDown={readCapsLock}
+															onKeyUp={readCapsLock}
+															onPointerDown={readCapsLock}
+															onFocus={focusCapsField}
+															onBlur={blurCapsField}
+															placeholder={
+																mode === "reset"
+																	? "Enter a new password"
+																	: "Enter your password"
+															}
+															className="ts-auth__input"
+														/>
+													</Field>
+												) : null}
+
+												{mode === "sign-up" || mode === "reset" ? (
+													<Field
+														label="Confirm password"
+														htmlFor="confirmPassword"
+														hint={
+															<CapsLockBadge
+																active={
+																	capsLockOn && capsField === "confirmPassword"
+																}
+															/>
+														}
+														description={confirmPasswordHint}
+														descriptionId="confirm-password-description"
+														descriptionTone="danger"
+													>
+														<Input
+															id="confirmPassword"
+															type="password"
+															disabled={!hydrated}
+															value={confirmPassword}
+															aria-describedby={
+																confirmPasswordHint
+																	? "confirm-password-description"
+																	: undefined
+															}
+															onChange={(event) =>
+																setConfirmPassword(event.target.value)
+															}
+															onKeyDown={readCapsLock}
+															onKeyUp={readCapsLock}
+															onPointerDown={readCapsLock}
+															onFocus={focusCapsField}
+															onBlur={blurCapsField}
+															placeholder="Confirm your password"
+															className="ts-auth__input"
+														/>
+													</Field>
+												) : null}
+
+												{mode === "sign-in" ? (
+													<div className="ts-auth__meta-row">
+														<label
+															htmlFor="rememberMe"
+															className="ts-auth__check-label"
+														>
+															<Checkbox
+																id="rememberMe"
+																disabled={!hydrated}
+																checked={rememberMe}
+																onCheckedChange={(checked) => {
+																	const next = checked === true;
+																	setRememberMe(next);
+																	try {
+																		window.localStorage.setItem(
+																			"invoicly.remember-me",
+																			String(next),
+																		);
+																	} catch {
+																		// Storage unavailable — keep the session-only choice.
+																	}
+																}}
+																className="ts-auth__checkbox"
+															/>
+															Keep me signed in
+														</label>
+														<button
+															type="button"
+															disabled={!hydrated}
+															onClick={() => switchMode("forgot")}
+															className="ts-auth__link"
+														>
+															Forgot password?
+														</button>
+													</div>
+												) : null}
+
+												{errorMessage ? (
+													<p
+														role="alert"
+														className="ts-auth__notice ts-auth__notice--error"
+													>
+														{errorMessage}
+													</p>
+												) : null}
+
+												{successMessage ? (
+													<p
+														role="status"
+														className="ts-auth__notice ts-auth__notice--warn"
+													>
+														{successMessage}
+													</p>
+												) : null}
+
+												<Button
+													type="submit"
+													disabled={!hydrated || !canSubmit || submitting}
+													className="ts-button ts-button--solid ts-auth__submit w-full"
+												>
+													{submitting ? (
+														<>
+															<Spinner size={16} />
+															Working
+														</>
+													) : mode === "forgot" ? (
+														"Send reset email"
+													) : mode === "reset" ? (
+														"Update password"
+													) : mode === "sign-up" ? (
+														"Create account"
+													) : (
+														"Log in"
+													)}
+												</Button>
+
+												{isRecoveryMode ? (
+													<button
+														type="button"
+														disabled={!hydrated}
+														onClick={() => switchMode("sign-in")}
+														className="ts-auth__back"
+													>
+														Back to sign in
+													</button>
+												) : null}
+											</form>
+										</>
+									)}
+
+									<div className="ts-auth__footer">
+										{mode === "sign-in" ? (
+											<p>
+												Need an account?{" "}
+												<button
+													type="button"
+													disabled={!hydrated}
+													onClick={() => {
+														setAwaitingVerification(null);
+														switchMode("sign-up");
+													}}
+													className="ts-auth__link"
+												>
+													Request access
+												</button>
+											</p>
+										) : (
+											<p>
+												By continuing you agree to our{" "}
+												<a href="/terms" className="ts-auth__link">
+													Terms
+												</a>{" "}
+												and{" "}
+												<a href="/privacy" className="ts-auth__link">
+													Privacy
+												</a>
+												.
+											</p>
+										)}
+									</div>
+								</motion.div>
+							</AnimatePresence>
+						</AuthPanelHeight>
 					</div>
 				</main>
 			</div>
 		</div>
+	);
+}
+
+/**
+ * Animates the auth panel's height between modes so switching Sign in /
+ * Sign up (and recovery / verification states) never jumps the layout.
+ * Server HTML renders at `height: auto`; the observer takes over after
+ * hydration with no visible change, then follows content changes smoothly.
+ */
+function AuthPanelHeight({ children }: { children: React.ReactNode }) {
+	const innerRef = useRef<HTMLDivElement>(null);
+	const [height, setHeight] = useState<number | "auto">("auto");
+	const reduceMotion = useReducedMotion();
+
+	useIsoLayoutEffect(() => {
+		const inner = innerRef.current;
+		if (!inner || typeof ResizeObserver === "undefined") return;
+
+		const measure = () => {
+			const next = inner.getBoundingClientRect().height;
+			setHeight((current) =>
+				typeof current === "number" && Math.abs(current - next) < 0.5
+					? current
+					: next,
+			);
+		};
+
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(inner);
+		return () => observer.disconnect();
+	}, []);
+
+	return (
+		<motion.div
+			initial={false}
+			animate={{ height }}
+			transition={
+				reduceMotion ? { duration: 0 } : { duration: 0.26, ease: AUTH_EASE }
+			}
+			style={{ overflow: "hidden" }}
+		>
+			<div ref={innerRef}>{children}</div>
+		</motion.div>
 	);
 }
 

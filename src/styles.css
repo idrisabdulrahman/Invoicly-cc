@@ -2131,6 +2131,36 @@ body {
   color: var(--hm-ink);
 }
 
+.ts-title-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.ts-title-line > span {
+  display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ts-title-line > span {
+    animation: ts-title-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .ts-title-line:nth-child(2) > span {
+    animation-delay: 0.07s;
+  }
+}
+
+@keyframes ts-title-rise {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
 .ts-h2 {
   font-family: var(--hm-font-display);
   font-weight: 400;
@@ -3586,6 +3616,14 @@ body {
   max-width: 420px;
 }
 
+/* Controls render on the server but stay inert until React hydrates. Keep
+   them visually identical to the ready state so there is no dimming flash. */
+.ts-auth[data-hydrated="false"] :is(button, input, [role="checkbox"]):disabled {
+  opacity: 1;
+  filter: none;
+  cursor: default;
+}
+
 .ts-auth__tabs {
   display: flex;
   gap: 1.5rem;
@@ -3617,13 +3655,14 @@ body {
   color: var(--hm-ink);
 }
 
-.ts-auth__tab[aria-selected="true"]::after {
-  content: "";
+.ts-auth__tab-indicator {
   position: absolute;
   inset-inline: 0;
   bottom: -1px;
   height: 2px;
+  border-radius: 2px;
   background: var(--hm-ink);
+  pointer-events: none;
 }
 
 .ts-auth__header {

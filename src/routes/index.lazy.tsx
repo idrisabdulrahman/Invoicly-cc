@@ -31,8 +31,6 @@ export const Route = createLazyFileRoute("/")({
  * its inputs and limits sit beside it, then the same invoice is traced through
  * the trail, customer view, reminders, tax, exports and access. */
 
-const railItems = ["Invoice", "Public link", "Reminder", "Payment"] as const;
-
 function LandingPage() {
 	const navigate = useNavigate();
 	const hash = useLocation({ select: (location) => location.hash });
@@ -84,14 +82,6 @@ function LandingPage() {
 							className="ts-instrument"
 							aria-labelledby="hero-title"
 						>
-							<div className="ts-instrument__rail" data-fade-scroll>
-								<ul className="ts-rail__list">
-									{railItems.map((item) => (
-										<li key={item}>{item}</li>
-									))}
-								</ul>
-							</div>
-
 							<h1 id="hero-title" data-split className="ts-title">
 								Getting paid shouldn&apos;t
 								<br />

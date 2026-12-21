@@ -551,15 +551,6 @@ function AuthPage() {
 	};
 
 	const isRecoveryMode = mode === "forgot" || mode === "reset";
-	const pageTitle = awaitingVerification
-		? "Verify your email"
-		: mode === "sign-up"
-			? "Create account"
-			: mode === "forgot"
-				? "Reset password"
-				: mode === "reset"
-					? "Choose a new password"
-					: "Sign in";
 	const pageDescription = awaitingVerification
 		? "One more step before your workspace opens."
 		: mode === "sign-up"
@@ -584,443 +575,398 @@ function AuthPage() {
 	}
 
 	return (
-		<div className="hm-app min-h-screen bg-paper text-ink">
-			<div className="fixed right-4 top-4 z-50">
-				<ThemeToggle className="fixed right-4 top-4 z-50 h-9 w-9 rounded-md border border-rule bg-paper-2 text-ink-2 hover:bg-paper-3 hover:text-ink" />
-			</div>
-			<div className="flex min-h-screen items-center justify-center p-6">
-				<div className="ui-panel hm-reveal grid w-full max-w-245 overflow-hidden rounded-[var(--hm-r-card)] border border-rule bg-paper lg:grid-cols-[0.95fr_1.05fr]">
-					<section className="hidden border-r border-rule bg-paper-2 lg:flex lg:flex-col lg:justify-between">
-						<div className="p-7">
-							<Link
-								to="/"
-								className="inline-flex items-center gap-2.5 text-sm font-medium text-ink"
-							>
-								<InvoiclySymbol className="h-7 w-auto" />
-								<span style={{ fontFamily: "var(--hm-font-display)" }}>
-									Invoicly
-								</span>
-							</Link>
-						</div>
+		<div className="hm-app ts-auth-shell min-h-screen bg-paper text-ink">
+			<ThemeToggle className="ts-auth__theme" />
+			<div className="ts-auth">
+				<aside className="ts-auth__aside">
+					<Link to="/" className="ts-auth__brand">
+						<InvoiclySymbol className="h-7 w-auto" />
+						<span>Invoicly</span>
+					</Link>
 
-						<div className="px-7 pb-7">
-							<h1
-								className="text-5xl font-extrabold tracking-[-0.032em] text-ink"
-								style={{
-									fontFamily: "var(--hm-font-display)",
-									lineHeight: 1.02,
-								}}
+					<div className="ts-auth__aside-body">
+						<p className="ts-auth__statement">
+							Send the invoice.
+							<br />
+							<span>Know where it went.</span>
+						</p>
+						<p className="ts-auth__aside-copy">
+							Invoices, reminders and payments in one workspace.
+						</p>
+					</div>
+
+					<p className="ts-auth__aside-foot">
+						For Nigerian businesses that invoice other businesses.
+					</p>
+				</aside>
+
+				<main className="ts-auth__main">
+					<div className="ts-auth__panel">
+						{mode !== "forgot" && mode !== "reset" && !awaitingVerification ? (
+							<div
+								className="ts-auth__tabs"
+								role="tablist"
+								aria-label="Authentication mode"
 							>
-								Welcome
+								<button
+									type="button"
+									role="tab"
+									aria-selected={mode === "sign-in"}
+									onClick={() => setMode("sign-in")}
+									className="ts-auth__tab"
+								>
+									Sign in
+								</button>
+								<button
+									type="button"
+									role="tab"
+									aria-selected={mode === "sign-up"}
+									onClick={() => setMode("sign-up")}
+									className="ts-auth__tab"
+								>
+									Sign up
+								</button>
+							</div>
+						) : null}
+
+						<header className="ts-auth__header">
+							<h1 className="ts-auth__title">
+								{awaitingVerification
+									? "Check your inbox"
+									: mode === "sign-up"
+										? "Open your workspace"
+										: mode === "forgot"
+											? "Reset your password"
+											: mode === "reset"
+												? "Choose a new password"
+												: "Sign in to Invoicly"}
 							</h1>
-							<p className="mt-5 max-w-sm text-sm leading-7 text-ink-3">
-								Invoicly keeps sign-in direct: dense spacing, clear fields, and
-								a quieter visual system that matches the product instead of
-								breaking away from it.
-							</p>
+							<p className="ts-auth__desc">{pageDescription}</p>
+						</header>
 
-							<div className="mt-10 border-t border-rule pt-5">
-								<InfoRow label="Environment" value="Private workspace" />
-								<InfoRow
-									label="Security"
-									value="Email, password, session lock"
-								/>
-								<InfoRow label="Status" value="Available" />
-							</div>
-						</div>
-					</section>
-
-					<section className="bg-paper p-6 sm:p-8 lg:p-10">
-						<div className="mx-auto max-w-[420px]">
-							<div className="mb-7">
-								<p
-									className="hm-label mb-2 text-brand"
-									style={{ letterSpacing: "0.005em" }}
-								>
-									{pageTitle}
+						{awaitingVerification ? (
+							<div className="ts-auth__stack">
+								<p className="ts-auth__notice ts-auth__notice--warn">
+									We sent a verification link to{" "}
+									<span className="font-medium">{awaitingVerification}</span>.
+									Open it to finish signing in. The link expires in one hour.
 								</p>
-								<h2
-									className="text-[34px] font-extrabold tracking-[-0.028em] text-ink"
-									style={{
-										fontFamily: "var(--hm-font-display)",
-										lineHeight: 1.05,
-									}}
-								>
-									{awaitingVerification
-										? "Check your inbox"
-										: mode === "sign-up"
-											? "Open your workspace"
-											: mode === "forgot"
-												? "Reset your password"
-												: mode === "reset"
-													? "Choose a new password"
-													: "Sign in to Invoicly"}
-								</h2>
-								<p className="mt-2 text-sm leading-6 text-ink-3">
-									{pageDescription}
-								</p>
-							</div>
 
-							{awaitingVerification ? (
-								<div className="space-y-4">
-									<p className="rounded-[var(--hm-r-input)] border border-warn-line bg-warn-soft px-3 py-2 text-sm leading-6 text-warn">
-										We sent a verification link to{" "}
-										<span className="font-medium">{awaitingVerification}</span>.
-										Open it to finish signing in. The link expires in one hour.
+								{errorMessage ? (
+									<p
+										role="alert"
+										className="ts-auth__notice ts-auth__notice--error"
+									>
+										{errorMessage}
 									</p>
+								) : null}
+
+								{successMessage ? (
+									<p
+										role="status"
+										className="ts-auth__notice ts-auth__notice--warn"
+									>
+										{successMessage}
+									</p>
+								) : null}
+
+								<Button
+									type="button"
+									onClick={() => {
+										void onResendVerification();
+									}}
+									disabled={resendingVerification}
+									className="ts-button ts-button--solid ts-auth__submit w-full"
+								>
+									{resendingVerification ? (
+										<>
+											<Spinner size={16} />
+											Sending
+										</>
+									) : (
+										"Resend verification email"
+									)}
+								</Button>
+
+								<button
+									type="button"
+									onClick={() => {
+										setAwaitingVerification(null);
+										setMode("sign-in");
+										setErrorMessage(null);
+										setSuccessMessage(null);
+										if (session?.user) void authClient.signOut();
+									}}
+									className="ts-auth__back"
+								>
+									Back to sign in
+								</button>
+							</div>
+						) : (
+							<>
+								{mode === "sign-in" ? (
+									<div className="ts-auth__google-wrap">
+										<Button
+											type="button"
+											variant="outline"
+											onClick={() => {
+												void onGoogleSignIn();
+											}}
+											disabled={googleSubmitting || submitting}
+											className="ts-button ts-auth__google w-full"
+										>
+											{googleSubmitting ? (
+												<>
+													<Spinner size={16} />
+													Opening Google
+												</>
+											) : (
+												<>
+													<Icons.Google className="h-4 w-4" />
+													Continue with Google
+												</>
+											)}
+										</Button>
+										<p className="ts-auth__helper">
+											Use the Google account whose address matches your Invoicly
+											account.
+										</p>
+										<div className="ts-auth__divider">
+											<span>or use email</span>
+										</div>
+									</div>
+								) : null}
+
+								<form onSubmit={onSubmit} className="ts-auth__form">
+									{mode === "sign-up" ? (
+										<Field label="Name" htmlFor="name">
+											<Input
+												id="name"
+												value={name}
+												onChange={(event) => setName(event.target.value)}
+												placeholder="Jane Doe"
+												className="ts-auth__input"
+											/>
+										</Field>
+									) : null}
+
+									{mode === "sign-up" ? (
+										<Field label="Business name" htmlFor="businessName">
+											<Input
+												id="businessName"
+												value={businessName}
+												onChange={(event) =>
+													setBusinessName(event.target.value)
+												}
+												placeholder="Acme Ventures Ltd"
+												className="ts-auth__input"
+											/>
+										</Field>
+									) : null}
+
+									{mode !== "reset" ? (
+										<Field label="Email" htmlFor="email">
+											<Input
+												id="email"
+												type="email"
+												value={email}
+												onChange={(event) => setEmail(event.target.value)}
+												placeholder="name@domain.com"
+												className="ts-auth__input"
+											/>
+										</Field>
+									) : null}
+
+									{mode !== "forgot" ? (
+										<Field
+											label="Password"
+											htmlFor="password"
+											hint={
+												<CapsLockBadge
+													active={capsLockOn && capsField === "password"}
+												/>
+											}
+											description={passwordHint}
+											descriptionId="password-description"
+										>
+											<Input
+												id="password"
+												type="password"
+												value={password}
+												aria-describedby={
+													passwordHint ? "password-description" : undefined
+												}
+												onChange={(event) => setPassword(event.target.value)}
+												onKeyDown={readCapsLock}
+												onKeyUp={readCapsLock}
+												onPointerDown={readCapsLock}
+												onFocus={focusCapsField}
+												onBlur={blurCapsField}
+												placeholder={
+													mode === "reset"
+														? "Enter a new password"
+														: "Enter your password"
+												}
+												className="ts-auth__input"
+											/>
+										</Field>
+									) : null}
+
+									{mode === "sign-up" || mode === "reset" ? (
+										<Field
+											label="Confirm password"
+											htmlFor="confirmPassword"
+											hint={
+												<CapsLockBadge
+													active={capsLockOn && capsField === "confirmPassword"}
+												/>
+											}
+											description={confirmPasswordHint}
+											descriptionId="confirm-password-description"
+											descriptionTone="danger"
+										>
+											<Input
+												id="confirmPassword"
+												type="password"
+												value={confirmPassword}
+												aria-describedby={
+													confirmPasswordHint
+														? "confirm-password-description"
+														: undefined
+												}
+												onChange={(event) =>
+													setConfirmPassword(event.target.value)
+												}
+												onKeyDown={readCapsLock}
+												onKeyUp={readCapsLock}
+												onPointerDown={readCapsLock}
+												onFocus={focusCapsField}
+												onBlur={blurCapsField}
+												placeholder="Confirm your password"
+												className="ts-auth__input"
+											/>
+										</Field>
+									) : null}
+
+									{mode === "sign-in" ? (
+										<div className="ts-auth__meta-row">
+											<label
+												htmlFor="rememberMe"
+												className="ts-auth__check-label"
+											>
+												<Checkbox
+													id="rememberMe"
+													checked={rememberMe}
+													onCheckedChange={(checked) =>
+														setRememberMe(checked === true)
+													}
+													className="ts-auth__checkbox"
+												/>
+												Keep me signed in
+											</label>
+											<button
+												type="button"
+												onClick={() => {
+													setMode("forgot");
+													setErrorMessage(null);
+													setSuccessMessage(null);
+												}}
+												className="ts-auth__link"
+											>
+												Forgot password?
+											</button>
+										</div>
+									) : null}
 
 									{errorMessage ? (
-										<p className="rounded-[var(--hm-r-input)] border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">
+										<p
+											role="alert"
+											className="ts-auth__notice ts-auth__notice--error"
+										>
 											{errorMessage}
 										</p>
 									) : null}
 
 									{successMessage ? (
-										<p className="rounded-[var(--hm-r-input)] border border-warn-line bg-warn-soft px-3 py-2 text-sm text-warn">
+										<p
+											role="status"
+											className="ts-auth__notice ts-auth__notice--warn"
+										>
 											{successMessage}
 										</p>
 									) : null}
 
 									<Button
-										type="button"
-										onClick={() => {
-											void onResendVerification();
-										}}
-										disabled={resendingVerification}
-										className="hm-btn hm-btn--primary h-11 w-full"
+										type="submit"
+										disabled={!canSubmit || submitting}
+										className="ts-button ts-button--solid ts-auth__submit w-full"
 									>
-										{resendingVerification ? (
+										{submitting ? (
 											<>
-												<Spinner size={16} className="mr-2" />
-												Sending
+												<Spinner size={16} />
+												Working
 											</>
+										) : mode === "forgot" ? (
+											"Send reset email"
+										) : mode === "reset" ? (
+											"Update password"
+										) : mode === "sign-up" ? (
+											"Create account"
 										) : (
-											"Resend verification email"
+											"Log in"
 										)}
 									</Button>
 
-									<button
-										type="button"
-										onClick={() => {
-											setAwaitingVerification(null);
-											setMode("sign-in");
-											setErrorMessage(null);
-											setSuccessMessage(null);
-											if (session?.user) void authClient.signOut();
-										}}
-										className="block w-full text-center text-sm text-ink-3 transition-colors duration-150 hover:text-brand"
-									>
-										Back to sign in
-									</button>
-								</div>
-							) : (
-								<>
-									{mode !== "forgot" && mode !== "reset" ? (
-										<div
-											className="mb-5 inline-flex items-center gap-1 rounded-full border border-rule bg-paper-2 p-1 text-sm"
-											role="tablist"
-											aria-label="Authentication mode"
-										>
-											<button
-												type="button"
-												role="tab"
-												aria-selected={mode === "sign-in"}
-												onClick={() => setMode("sign-in")}
-												className={`rounded-full px-4 py-1.5 transition-colors duration-150 ${
-													mode === "sign-in"
-														? "bg-brand-hi text-brand-ink shadow-(--hm-shadow-soft)"
-														: "text-ink-3 hover:text-ink"
-												}`}
-											>
-												Sign in
-											</button>
-											<button
-												type="button"
-												role="tab"
-												aria-selected={mode === "sign-up"}
-												onClick={() => setMode("sign-up")}
-												className={`rounded-full px-4 py-1.5 transition-colors duration-150 ${
-													mode === "sign-up"
-														? "bg-brand-hi text-brand-ink shadow-(--hm-shadow-soft)"
-														: "text-ink-3 hover:text-ink"
-												}`}
-											>
-												Sign up
-											</button>
-										</div>
-									) : null}
-
-									{mode === "sign-in" ? (
-										<div className="mb-5 space-y-2">
-											<Button
-												type="button"
-												variant="outline"
-												onClick={() => {
-													void onGoogleSignIn();
-												}}
-												disabled={googleSubmitting || submitting}
-												className="hm-btn hm-btn--ghost h-11 w-full"
-											>
-												{googleSubmitting ? (
-													<>
-														<Spinner size={16} className="mr-2" />
-														Opening Google
-													</>
-												) : (
-													<>
-														<Icons.Google className="mr-2 h-4 w-4" />
-														Continue with Google
-													</>
-												)}
-											</Button>
-											<p className="text-xs leading-5 text-ink-3">
-												Use the Google account whose address matches your
-												Invoicly account.
-											</p>
-											<div
-												className="hm-label flex items-center gap-3 text-ink-3"
-												style={{ letterSpacing: "0.005em" }}
-											>
-												<span className="h-px flex-1 bg-rule" />
-												<span>Email sign-in</span>
-												<span className="h-px flex-1 bg-rule" />
-											</div>
-										</div>
-									) : null}
-
-									<form onSubmit={onSubmit} className="space-y-4">
-										{mode === "sign-up" ? (
-											<Field label="Name" htmlFor="name">
-												<Input
-													id="name"
-													value={name}
-													onChange={(event) => setName(event.target.value)}
-													placeholder="Jane Doe"
-													className="h-10 rounded-(--hm-r-input) border-rule bg-paper-2 text-ink placeholder:text-ink-3 focus-visible:border-brand-line"
-												/>
-											</Field>
-										) : null}
-
-										{mode === "sign-up" ? (
-											<Field label="Business name" htmlFor="businessName">
-												<Input
-													id="businessName"
-													value={businessName}
-													onChange={(event) =>
-														setBusinessName(event.target.value)
-													}
-													placeholder="Acme Ventures Ltd"
-													className="h-10 rounded-[var(--hm-r-input)] border-rule bg-paper-2 text-ink placeholder:text-ink-3 focus-visible:border-brand-line"
-												/>
-											</Field>
-										) : null}
-
-										{mode !== "reset" ? (
-											<Field label="Email" htmlFor="email">
-												<Input
-													id="email"
-													type="email"
-													value={email}
-													onChange={(event) => setEmail(event.target.value)}
-													placeholder="name@domain.com"
-													className="h-10 rounded-[var(--hm-r-input)] border-rule bg-paper-2 text-ink placeholder:text-ink-3 focus-visible:border-brand-line"
-												/>
-											</Field>
-										) : null}
-
-										{mode !== "forgot" ? (
-											<Field
-												label="Password"
-												htmlFor="password"
-												hint={
-													<CapsLockBadge
-														active={capsLockOn && capsField === "password"}
-													/>
-												}
-												description={passwordHint}
-												descriptionId="password-description"
-											>
-												<Input
-													id="password"
-													type="password"
-													value={password}
-													aria-describedby={
-														passwordHint ? "password-description" : undefined
-													}
-													onChange={(event) => setPassword(event.target.value)}
-													onKeyDown={readCapsLock}
-													onKeyUp={readCapsLock}
-													onPointerDown={readCapsLock}
-													onFocus={focusCapsField}
-													onBlur={blurCapsField}
-													placeholder={
-														mode === "reset"
-															? "Enter a new password"
-															: "Enter your password"
-													}
-													className="h-10 rounded-[var(--hm-r-input)] border-rule bg-paper-2 text-ink placeholder:text-ink-3 focus-visible:border-brand-line"
-												/>
-											</Field>
-										) : null}
-
-										{mode === "sign-up" || mode === "reset" ? (
-											<Field
-												label="Confirm password"
-												htmlFor="confirmPassword"
-												hint={
-													<CapsLockBadge
-														active={
-															capsLockOn && capsField === "confirmPassword"
-														}
-													/>
-												}
-												description={confirmPasswordHint}
-												descriptionId="confirm-password-description"
-												descriptionTone="danger"
-											>
-												<Input
-													id="confirmPassword"
-													type="password"
-													value={confirmPassword}
-													aria-describedby={
-														confirmPasswordHint
-															? "confirm-password-description"
-															: undefined
-													}
-													onChange={(event) =>
-														setConfirmPassword(event.target.value)
-													}
-													onKeyDown={readCapsLock}
-													onKeyUp={readCapsLock}
-													onPointerDown={readCapsLock}
-													onFocus={focusCapsField}
-													onBlur={blurCapsField}
-													placeholder="Confirm your password"
-													className="h-10 rounded-[var(--hm-r-input)] border-rule bg-paper-2 text-ink placeholder:text-ink-3 focus-visible:border-brand-line"
-												/>
-											</Field>
-										) : null}
-
-										{mode === "sign-in" ? (
-											<div className="flex items-center justify-between gap-3 text-xs text-ink-3">
-												<label
-													htmlFor="rememberMe"
-													className="inline-flex items-center gap-2 text-ink-3"
-												>
-													<Checkbox
-														id="rememberMe"
-														checked={rememberMe}
-														onCheckedChange={(checked) =>
-															setRememberMe(checked === true)
-														}
-														className="h-3.5 w-3.5 border-brand-line bg-paper text-brand-ink data-[state=checked]:border-brand-hi data-[state=checked]:bg-brand-hi"
-													/>
-													Keep me signed in
-												</label>
-												<button
-													type="button"
-													onClick={() => {
-														setMode("forgot");
-														setErrorMessage(null);
-														setSuccessMessage(null);
-													}}
-													className="text-brand-hi underline-offset-2 transition-colors duration-150 hover:underline"
-												>
-													Forgot password?
-												</button>
-											</div>
-										) : null}
-
-										{errorMessage ? (
-											<p className="rounded-[var(--hm-r-input)] border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">
-												{errorMessage}
-											</p>
-										) : null}
-
-										{successMessage ? (
-											<p className="rounded-[var(--hm-r-input)] border border-warn-line bg-warn-soft px-3 py-2 text-sm text-warn">
-												{successMessage}
-											</p>
-										) : null}
-
-										<Button
-											type="submit"
-											disabled={!canSubmit || submitting}
-											className="hm-btn hm-btn--primary h-11 w-full"
-										>
-											{submitting ? (
-												<>
-													<Spinner size={16} className="mr-2" />
-													Working
-												</>
-											) : mode === "forgot" ? (
-												"Send reset email"
-											) : mode === "reset" ? (
-												"Update password"
-											) : mode === "sign-up" ? (
-												"Create account"
-											) : (
-												"Log in"
-											)}
-										</Button>
-
-										{isRecoveryMode ? (
-											<button
-												type="button"
-												onClick={() => {
-													setMode("sign-in");
-													setErrorMessage(null);
-													setSuccessMessage(null);
-												}}
-												className="block w-full text-center text-sm text-ink-3 transition-colors duration-150 hover:text-brand"
-											>
-												Back to sign in
-											</button>
-										) : null}
-									</form>
-								</>
-							)}
-
-							<div className="mt-8 border-t border-rule pt-5 text-xs text-ink-3">
-								{mode === "sign-in" ? (
-									<p>
-										Need an account?{" "}
+									{isRecoveryMode ? (
 										<button
 											type="button"
 											onClick={() => {
-												setMode("sign-up");
-												setAwaitingVerification(null);
+												setMode("sign-in");
 												setErrorMessage(null);
 												setSuccessMessage(null);
 											}}
-											className="text-brand-hi underline-offset-2 transition-colors duration-150 hover:underline"
+											className="ts-auth__back"
 										>
-											Request access
+											Back to sign in
 										</button>
-									</p>
-								) : (
-									<p>
-										By continuing you agree to our{" "}
-										<a
-											href="/terms"
-											className="text-brand-hi underline-offset-2 transition-colors duration-150 hover:underline"
-										>
-											Terms
-										</a>{" "}
-										and{" "}
-										<a
-											href="/privacy"
-											className="text-brand-hi underline-offset-2 transition-colors duration-150 hover:underline"
-										>
-											Privacy
-										</a>
-										.
-									</p>
-								)}
-							</div>
+									) : null}
+								</form>
+							</>
+						)}
+
+						<div className="ts-auth__footer">
+							{mode === "sign-in" ? (
+								<p>
+									Need an account?{" "}
+									<button
+										type="button"
+										onClick={() => {
+											setMode("sign-up");
+											setAwaitingVerification(null);
+											setErrorMessage(null);
+											setSuccessMessage(null);
+										}}
+										className="ts-auth__link"
+									>
+										Request access
+									</button>
+								</p>
+							) : (
+								<p>
+									By continuing you agree to our{" "}
+									<a href="/terms" className="ts-auth__link">
+										Terms
+									</a>{" "}
+									and{" "}
+									<a href="/privacy" className="ts-auth__link">
+										Privacy
+									</a>
+									.
+								</p>
+							)}
 						</div>
-					</section>
-				</div>
+					</div>
+				</main>
 			</div>
 		</div>
 	);
@@ -1060,9 +1006,9 @@ function Field({
 	descriptionTone?: "muted" | "danger";
 }) {
 	return (
-		<div className="block">
-			<div className="mb-2 flex items-center justify-between gap-3">
-				<label htmlFor={htmlFor} className="text-sm text-ink-2">
+		<div className="ts-auth__field">
+			<div className="ts-auth__field-head">
+				<label htmlFor={htmlFor} className="ts-auth__label">
 					{label}
 				</label>
 				{hint}
@@ -1073,22 +1019,13 @@ function Field({
 					id={descriptionId}
 					className={
 						descriptionTone === "danger"
-							? "mt-1.5 text-xs text-danger"
-							: "mt-1.5 text-xs text-ink-3"
+							? "ts-auth__field-note ts-auth__field-note--danger"
+							: "ts-auth__field-note"
 					}
 				>
 					{description}
 				</p>
 			) : null}
-		</div>
-	);
-}
-
-function InfoRow({ label, value }: { label: string; value: string }) {
-	return (
-		<div className="grid grid-cols-[64px_1fr] gap-4 border-b border-rule py-4 last:border-b-0">
-			<span className="text-xs text-ink-3">{label}</span>
-			<span className="text-xs font-medium text-ink">{value}</span>
 		</div>
 	);
 }

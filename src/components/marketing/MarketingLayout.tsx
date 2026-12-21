@@ -107,10 +107,10 @@ export function MarketingNav() {
 	return (
 		<header
 			id="nav"
-			className="sticky top-0 z-40 backdrop-blur"
+			className="sticky top-0 z-40"
 			style={{
-				borderBottom: "1px solid var(--hm-rule)",
-				background: "color-mix(in oklab, var(--hm-paper) 88%, transparent)",
+				borderBottom: "1px solid var(--hm-rule-soft)",
+				background: "var(--hm-paper)",
 			}}
 		>
 			<a href="#main" className="hm-skip-link">

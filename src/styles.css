@@ -2109,8 +2109,8 @@ body {
  * ───────────────────────────────────────────────────────────────────────────── */
 
 .ts-landing {
-  --ts-side: clamp(1.25rem, 4.5vw, 4.5rem);
-  --ts-max: 1240px;
+  --ts-side: clamp(1.25rem, 3vw, 2rem);
+  --ts-max: 1152px;
   color: var(--hm-ink);
 }
 
@@ -2119,12 +2119,12 @@ body {
 }
 
 .ts-title {
-  grid-area: title;
   min-width: 0;
+  max-width: 15ch;
   font-family: var(--hm-font-display);
   font-weight: 400;
   font-size: clamp(2.1rem, 5vw, 4.5rem);
-  line-height: 0.98;
+  line-height: 1.02;
   letter-spacing: -0.035em;
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -2153,55 +2153,26 @@ body {
 /* ── Opening instrument ──────────────────────────────────────────────────── */
 
 .ts-instrument {
-  display: grid;
-  grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.88fr);
-  grid-template-areas:
-    "rail title"
-    "rail context"
-    "rail action";
-  column-gap: clamp(1.5rem, 4vw, 4.5rem);
-  row-gap: clamp(1rem, 2vw, 1.5rem);
-  align-items: start;
+  --ts-nav-height: 4.5rem;
   max-width: var(--ts-max);
   margin-inline: auto;
-  padding: clamp(2rem, 4.5vw, 4.25rem) var(--ts-side) clamp(1.75rem, 3vw, 2.75rem);
-}
-
-.ts-instrument__rail {
-  grid-area: rail;
-  min-width: 0;
-  max-width: 24ch;
-  padding-top: 0.35rem;
-}
-
-.ts-rail__list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 0.35rem;
-}
-
-.ts-rail__list li {
-  color: var(--hm-ink-2);
-  font-size: 0.875rem;
-  line-height: 1.4;
+  padding: calc(var(--ts-nav-height) + clamp(3.5rem, 8vw, 6.5rem))
+    var(--ts-side) clamp(4rem, 7vw, 6.5rem);
 }
 
 .ts-context {
-  grid-area: context;
   min-width: 0;
-  max-width: 54ch;
+  max-width: 48ch;
+  margin-top: clamp(1.75rem, 3vw, 2.5rem);
   color: var(--hm-ink-2);
   font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
-  line-height: 1.5;
+  line-height: 1.55;
   text-wrap: pretty;
 }
 
 .ts-action {
-  grid-area: action;
   min-width: 0;
-  padding-top: 0.35rem;
+  margin-top: clamp(2.25rem, 4vw, 3.25rem);
 }
 
 .ts-action__row {
@@ -2229,14 +2200,14 @@ body {
 }
 
 .ts-action__note {
-  margin-top: 0.75rem;
+  margin-top: 1rem;
   color: var(--hm-ink-3);
   font-size: 0.8125rem;
   line-height: 1.4;
 }
 
 .ts-demo-section {
-  padding: 0 var(--ts-side) clamp(4rem, 8vw, 6rem);
+  padding: 0 var(--ts-side) clamp(5rem, 9vw, 8rem);
 }
 
 .ts-demo-section > .ts-demo {
@@ -2396,8 +2367,8 @@ body {
   border: 1px solid var(--hm-rule);
   border-radius: var(--hm-r-card);
   background: var(--hm-paper-2);
-  padding: clamp(1rem, 2.2vw, 2rem);
-  box-shadow: 0 34px 90px -48px rgba(23, 20, 18, 0.38);
+  padding: clamp(1.25rem, 2.8vw, 2.5rem);
+  box-shadow: 0 28px 80px -56px rgba(23, 20, 18, 0.3);
 }
 
 .ts-demo__head {
@@ -2789,7 +2760,7 @@ body {
 /* ── Landing sections ────────────────────────────────────────────────────── */
 
 .ts-section {
-  padding: clamp(5rem, 9vw, 8rem) var(--ts-side);
+  padding: clamp(5.5rem, 10vw, 9rem) var(--ts-side);
 }
 
 .ts-section--tint {
@@ -3360,20 +3331,15 @@ body {
 
 /* ── Responsive ──────────────────────────────────────────────────────────── */
 
-@media (max-width: 980px) {
+@media (max-width: 1023px) {
   .ts-instrument {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "title"
-      "context"
-      "action";
-    row-gap: 1.1rem;
+    /* The two-row mobile header is sticky above ScrollSmoother's fixed wrapper;
+       reserve its measured height so the hero starts below the bar. */
+    --ts-nav-height: 8rem;
   }
+}
 
-  .ts-instrument__rail {
-    display: none;
-  }
-
+@media (max-width: 980px) {
   .ts-section__intro,
   .ts-split {
     grid-template-columns: minmax(0, 1fr);
@@ -3421,7 +3387,15 @@ body {
 
 @media (max-width: 620px) {
   .ts-instrument {
-    padding-top: 1.75rem;
+    padding-bottom: 3.5rem;
+  }
+
+  .ts-context {
+    margin-top: 1.5rem;
+  }
+
+  .ts-action {
+    margin-top: 2rem;
   }
 
   .ts-demo__head {
@@ -3504,5 +3478,441 @@ body {
       background-color var(--hm-dur-fast) var(--hm-ease),
       border-color var(--hm-dur-fast) var(--hm-ease),
       box-shadow var(--hm-dur-fast) var(--hm-ease);
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * Taste Skill 2.6 · calm auth
+ *
+ * Scoped to `/auth` (`.ts-auth-shell`, `.ts-auth__*`). Keeps the `.hm-app`
+ * light/dark token ramps, switches only the auth typography to the landing's
+ * Instrument Sans, and removes the old bordered card in favour of one quiet
+ * form column beside a sparse editorial aside.
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+.ts-auth-shell {
+  background: var(--hm-paper);
+  color: var(--hm-ink);
+}
+
+.ts-auth {
+  --hm-font-display: "Instrument Sans", "Geist Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --hm-font-body: "Instrument Sans", "Geist Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --hm-font-label: "Instrument Sans", "Geist Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  width: 100%;
+  max-width: 1240px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 5vw, 4.5rem);
+  color: var(--hm-ink);
+  font-family: var(--hm-font-body);
+}
+
+.ts-auth__aside {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: clamp(1.5rem, 4vh, 2.5rem) clamp(1.5rem, 5vw, 5rem) clamp(2rem, 5vh, 3rem) 0;
+}
+
+.ts-auth__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: fit-content;
+  min-height: 2.75rem;
+  color: var(--hm-ink);
+  font-family: var(--hm-font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.ts-auth__brand svg {
+  width: auto;
+  height: 1.75rem;
+}
+
+.ts-auth__aside-body {
+  max-width: 36rem;
+  padding-block: clamp(3.5rem, 10vh, 7rem);
+}
+
+.ts-auth__statement {
+  font-family: var(--hm-font-display);
+  font-size: clamp(2.35rem, 3.5vw, 3.4rem);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  color: var(--hm-ink);
+  text-wrap: balance;
+}
+
+.ts-auth__statement span {
+  color: var(--hm-ink-2);
+}
+
+.ts-auth__aside-copy {
+  max-width: 30ch;
+  margin-top: 1.75rem;
+  color: var(--hm-ink-2);
+  font-size: clamp(1rem, 1.2vw, 1.125rem);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.ts-auth__aside-foot {
+  max-width: 32ch;
+  color: var(--hm-ink-3);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.ts-auth__main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: clamp(3rem, 8vh, 5.5rem) 0 clamp(3rem, 8vh, 5.5rem) clamp(2rem, 5vw, 5rem);
+  border-left: 1px solid var(--hm-rule-soft);
+}
+
+.ts-auth__panel {
+  width: 100%;
+  max-width: 420px;
+}
+
+.ts-auth__tabs {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: clamp(1.75rem, 3.5vh, 2.5rem);
+  border-bottom: 1px solid var(--hm-rule);
+}
+
+.ts-auth__tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.1rem;
+  border: 0;
+  background: none;
+  color: var(--hm-ink-3);
+  font-family: var(--hm-font-body);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--hm-dur-fast) var(--hm-ease);
+}
+
+.ts-auth__tab:hover {
+  color: var(--hm-ink);
+}
+
+.ts-auth__tab[aria-selected="true"] {
+  color: var(--hm-ink);
+}
+
+.ts-auth__tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--hm-ink);
+}
+
+.ts-auth__header {
+  margin-bottom: 1.75rem;
+}
+
+.ts-auth__title {
+  font-family: var(--hm-font-display);
+  font-size: clamp(1.95rem, 3.2vw, 2.5rem);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  color: var(--hm-ink);
+  text-wrap: balance;
+}
+
+.ts-auth__desc {
+  margin-top: 0.75rem;
+  color: var(--hm-ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.ts-auth__google-wrap {
+  margin-bottom: 1.5rem;
+}
+
+.ts-auth .ts-auth__google {
+  width: 100%;
+  gap: 0.6rem;
+  color: var(--hm-ink);
+  font-weight: 500;
+}
+
+.ts-auth__helper {
+  margin-top: 0.7rem;
+  color: var(--hm-ink-3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.ts-auth__divider {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-top: 1.35rem;
+  color: var(--hm-ink-3);
+  font-size: 0.8125rem;
+}
+
+.ts-auth__divider::before,
+.ts-auth__divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--hm-rule-soft);
+}
+
+.ts-auth__form,
+.ts-auth__stack {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.ts-auth__field {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.ts-auth__field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 1.35rem;
+}
+
+.ts-auth__label {
+  color: var(--hm-ink-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.ts-auth__input {
+  width: 100%;
+  height: 2.9rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--hm-rule);
+  border-radius: var(--hm-r-input);
+  background: var(--hm-paper-2);
+  color: var(--hm-ink);
+  font-family: var(--hm-font-body);
+  font-size: 0.9375rem;
+  box-shadow: none;
+  transition:
+    border-color var(--hm-dur-fast) var(--hm-ease),
+    background-color var(--hm-dur-fast) var(--hm-ease);
+}
+
+.ts-auth__input::placeholder {
+  color: var(--hm-ink-3);
+}
+
+.ts-auth__input:hover {
+  border-color: color-mix(in oklab, var(--hm-ink-3) 55%, var(--hm-rule));
+}
+
+.ts-auth__input:focus-visible {
+  outline: none;
+  border-color: var(--hm-focus);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--hm-focus) 20%, transparent);
+}
+
+.ts-auth__field-note {
+  color: var(--hm-ink-3);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.ts-auth__field-note--danger {
+  color: var(--hm-danger);
+}
+
+.ts-auth__meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-top: 0.15rem;
+}
+
+.ts-auth__check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  color: var(--hm-ink-2);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.ts-auth__checkbox {
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 1px solid var(--hm-accent-line);
+  border-radius: 4px;
+  background: var(--hm-paper-2);
+  color: var(--hm-accent-ink);
+}
+
+.ts-auth__checkbox[data-state="checked"] {
+  border-color: var(--hm-accent-hi);
+  background: var(--hm-accent-hi);
+  color: var(--hm-accent-ink);
+}
+
+.ts-auth__notice {
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--hm-rule);
+  border-radius: var(--hm-r-input);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.ts-auth__notice--warn {
+  border-color: var(--hm-warn-line);
+  background: var(--hm-warn-soft);
+  color: var(--hm-warn);
+}
+
+.ts-auth__notice--error {
+  border-color: var(--hm-danger-line);
+  background: var(--hm-danger-soft);
+  color: var(--hm-danger);
+}
+
+.ts-auth__link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hm-accent-hi);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--hm-accent-hi) 35%, transparent);
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+  transition:
+    color var(--hm-dur-fast) var(--hm-ease),
+    text-decoration-color var(--hm-dur-fast) var(--hm-ease);
+}
+
+.ts-auth__link:hover {
+  text-decoration-color: currentColor;
+}
+
+.ts-auth__meta-row .ts-auth__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.ts-auth__back {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hm-ink-2);
+  font-family: var(--hm-font-body);
+  font-size: 0.875rem;
+  text-align: center;
+  cursor: pointer;
+  transition: color var(--hm-dur-fast) var(--hm-ease);
+}
+
+.ts-auth__back:hover {
+  color: var(--hm-ink);
+}
+
+.ts-auth__submit {
+  width: 100%;
+  min-height: 3rem;
+  font-size: 0.9375rem;
+}
+
+.ts-auth__footer {
+  margin-top: 2.25rem;
+  padding-top: 1.35rem;
+  border-top: 1px solid var(--hm-rule-soft);
+  color: var(--hm-ink-3);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.ts-auth__theme {
+  position: fixed;
+  top: clamp(1rem, 2.5vw, 1.75rem);
+  right: clamp(1rem, 2.5vw, 1.75rem);
+  z-index: 50;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--hm-rule);
+  border-radius: 999px !important;
+  background: var(--hm-paper-2);
+  color: var(--hm-ink-2);
+  box-shadow: none;
+}
+
+.ts-auth__theme:hover {
+  background: var(--hm-paper-3);
+  color: var(--hm-ink);
+}
+
+.ts-auth :is(button, a):focus-visible {
+  outline: 2px solid var(--hm-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .ts-auth {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 560px;
+    padding: 0 1.25rem 2.5rem;
+  }
+
+  .ts-auth__aside {
+    padding: 1.5rem 0 0;
+  }
+
+  .ts-auth__aside-body,
+  .ts-auth__aside-foot {
+    display: none;
+  }
+
+  .ts-auth__main {
+    align-items: flex-start;
+    padding: clamp(2.75rem, 8vh, 4rem) 0 clamp(2rem, 6vh, 3rem);
+    border-left: 0;
+  }
+
+  .ts-auth__panel {
+    margin-inline: auto;
+  }
+
+  .ts-auth__theme {
+    top: 1rem;
+    right: 1rem;
   }
 }

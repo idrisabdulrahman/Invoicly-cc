@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import {
-	ArrowRight,
 	BadgeCheck,
 	Banknote,
 	BellRing,
@@ -70,7 +69,7 @@ export function MarketingShell({ children }: { children: ReactNode }) {
 	return (
 		<div className="hm min-h-screen">
 			<MarketingNav />
-			<main>{children}</main>
+			<main id="main">{children}</main>
 			<MarketingFooter />
 		</div>
 	);
@@ -114,10 +113,13 @@ export function MarketingNav() {
 				background: "color-mix(in oklab, var(--hm-paper) 88%, transparent)",
 			}}
 		>
+			<a href="#main" className="hm-skip-link">
+				Skip to content
+			</a>
 			<div className="mx-auto flex min-h-16 w-full max-w-6xl items-center gap-5 px-5 py-3 lg:px-8">
 				<Wordmark />
 
-				<nav className="mx-auto hidden items-center gap-1 lg:flex">
+				<nav className="ml-2 hidden items-center gap-1 lg:flex">
 					{primaryNav.map((item) => (
 						<Link
 							key={item.label}
@@ -129,17 +131,12 @@ export function MarketingNav() {
 					))}
 				</nav>
 
-				<div className="ml-auto flex items-center gap-2 lg:ml-0">
+				<div className="ml-auto flex items-center gap-2">
 					<Link to="/auth" className="hm-label hidden px-3 py-2 sm:block">
 						Sign in
 					</Link>
-					<Link
-						to="/auth"
-						search={{ mode: "sign-up" }}
-						className="hm-btn hm-btn--primary"
-					>
+					<Link to="/auth" search={{ mode: "sign-up" }} className="ts-button">
 						Start free trial
-						<ArrowRight className="h-4 w-4" />
 					</Link>
 				</div>
 			</div>
@@ -202,13 +199,8 @@ export function MarketingHero({
 					</h1>
 					<p className="hm-lede mt-5 max-w-xl text-lg">{description}</p>
 					<div className="mt-8 flex flex-wrap items-center gap-3">
-						<Link
-							to="/auth"
-							search={{ mode: "sign-up" }}
-							className="hm-btn hm-btn--primary"
-						>
+						<Link to="/auth" search={{ mode: "sign-up" }} className="ts-button">
 							Start free trial
-							<ArrowRight className="h-4 w-4" />
 						</Link>
 						<Link to={secondaryTo} className="hm-btn hm-btn--ghost">
 							{secondaryLabel}
@@ -397,24 +389,19 @@ export function MarketingFooter() {
 		>
 			<div className="hm-wash hm-wash--footer" aria-hidden="true" />
 			<div className="relative mx-auto max-w-6xl">
-				<h2
-					data-fade-scroll
-					className="hm-display mx-auto max-w-[15ch] text-[clamp(2rem,4.4vw,3.75rem)] font-medium leading-[1.06] tracking-[-0.03em]"
-				>
-					Send the invoice,{" "}
-					<span style={{ color: "var(--hm-ink-2)" }}>
-						then stop wondering where it went.
-					</span>
+				<h2 className="hm-display ts-footer-title mx-auto max-w-[18ch] text-[clamp(2rem,4.4vw,3.75rem)] font-medium leading-[1.06] tracking-[-0.03em]">
+					Send the invoice.
+					<br />
+					<span style={{ color: "var(--hm-ink-2)" }}>Know where it went.</span>
 				</h2>
 				<div className="mt-10 flex flex-col items-center gap-3.5">
 					<Link
 						to="/auth"
 						search={{ mode: "sign-up" }}
 						data-magnetic
-						className="hm-btn hm-btn--primary hm-btn--xl"
+						className="ts-button"
 					>
 						Start free trial
-						<ArrowRight className="h-4 w-4" />
 					</Link>
 					<p className="text-[13.5px] text-[var(--hm-ink-2)]">
 						Try 14 days free — up to 10 invoices, no credit card required.

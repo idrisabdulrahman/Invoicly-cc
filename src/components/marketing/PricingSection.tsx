@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { useState } from "react";
 import {
 	PLAN_CATALOG,
@@ -119,13 +119,12 @@ export function PricingCards({
 	return (
 		<div className="mx-auto mt-10 max-w-[880px]">
 			<PeriodToggle period={period} onChange={setPeriod} />
-			<div className="mt-8 grid gap-4 sm:grid-cols-2">
+			<div className="mt-8 grid gap-6 sm:grid-cols-2">
 				{plans.map((plan) => {
 					const catalog = PLAN_CATALOG[plan.id];
 					return (
 						<article
 							key={plan.id}
-							data-fade-scroll
 							className="relative flex min-w-0 flex-col rounded-[18px] border border-[var(--hm-rule)] bg-[var(--hm-paper)] p-7 shadow-[0_2px_16px_0_rgba(0,0,0,0.05)]"
 						>
 							<div className="flex items-center justify-between gap-3">
@@ -159,12 +158,11 @@ export function PricingCards({
 								<Link
 									to="/auth"
 									search={{ mode: "sign-up" }}
-									className={`hm-btn hm-btn--xl w-full ${
-										plan.featured ? "hm-btn--primary" : "hm-btn--ghost"
+									className={`ts-button w-full ${
+										plan.featured ? "ts-button--solid" : ""
 									}`}
 								>
 									Try 14 days free
-									<ArrowRight className="h-4 w-4" />
 								</Link>
 							</div>
 							<div className="mt-6 space-y-2.5">
@@ -190,24 +188,19 @@ export function PricingCards({
 }
 
 /**
- * Homepage pricing section — the getinboxzero.com pattern: centered heading,
- * one-line reassurance, then the tier cards with their trial CTA.
+ * Homepage pricing section — left-aligned like the other landing sections:
+ * the offer and reassurance sit in the intro row, then the two tier cards with
+ * their trial CTA.
  */
 export function PricingSection() {
 	return (
-		<section className="px-5 py-[90px] sm:px-7">
-			<div className="mx-auto max-w-[1152px]">
-				<div className="mx-auto max-w-[46ch] text-center">
-					<p className="hm-kicker" data-fade-scroll>
-						Pricing
-					</p>
-					<h2
-						className="hm-display font-medium mt-[14px] text-[clamp(1.75rem,3.2vw,2.5rem)] leading-[1.12] tracking-[-0.025em]"
-						data-fade-scroll
-					>
+		<section className="ts-section" aria-labelledby="pricing-title">
+			<div className="ts-section__inner">
+				<div className="ts-section__intro">
+					<h2 id="pricing-title" className="ts-h2">
 						Try Invoicly free, then pick a plan.
 					</h2>
-					<p className="hm-lede mx-auto mt-3.5">
+					<p className="ts-lede">
 						Two plans, naira pricing — monthly or annual. Every account starts
 						with a 14-day trial of up to 10 invoices. No credit card required.
 					</p>
@@ -215,7 +208,7 @@ export function PricingSection() {
 
 				<PricingCards />
 
-				<p className="mt-6 text-center text-[13.5px] text-[var(--hm-ink-3)]">
+				<p className="mt-6 text-[13.5px] text-[var(--hm-ink-2)]">
 					<Link
 						to="/pricing"
 						className="underline decoration-[var(--hm-rule)] underline-offset-4 transition-colors hover:text-[var(--hm-ink)]"

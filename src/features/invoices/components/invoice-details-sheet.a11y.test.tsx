@@ -88,7 +88,6 @@ async function renderSheet(
 					open
 					onOpenChange={() => undefined}
 					invoice={invoice}
-					onSave={() => undefined}
 					onEditDraft={onEditDraft}
 				/>
 			</QueryClientProvider>,
@@ -172,31 +171,20 @@ describe("invoice details sheet draft surface", () => {
 });
 
 describe("invoice details sheet issued surface", () => {
-	it("gives each date picker on the issued editor a unique input id", async () => {
+	it("renders an issued invoice read-only and keeps its correction controls", async () => {
 		const { root } = await renderSheet(issuedInvoice);
 
-		const dateInputs = [
-			...document.querySelectorAll<HTMLInputElement>("input.pr-9"),
-		];
-		expect(dateInputs.length).toBeGreaterThanOrEqual(2);
+		const text = document.body.textContent ?? "";
+		expect(text).toContain("INV-0001");
+		expect(text).toContain("Consulting");
+		expect(text).toContain("Corrections & history");
+		expect(text).toContain("Correct invoice");
 
-		const ids = dateInputs.map((input) => input.id).filter(Boolean);
-		expect(ids.length).toBe(dateInputs.length);
-		expect(new Set(ids).size).toBe(ids.length);
-
-		// The visible "Issue date" / "Due date" labels must resolve to the pickers.
-		const dateLabels = [...document.querySelectorAll("label[for]")].filter(
-			(label) =>
-				["Issue date", "Due date"].includes(label.textContent?.trim() ?? ""),
-		);
-		expect(dateLabels).toHaveLength(2);
-		const labeledInputs = dateLabels.map((label) =>
-			document.getElementById(label.getAttribute("for") as string),
-		);
-		for (const input of labeledInputs) {
-			expect(input?.className).toContain("pr-9");
-		}
-		expect(new Set(labeledInputs.map((input) => input?.id)).size).toBe(2);
+		// No inline document editor or save/reset footer remains.
+		expect(document.querySelector("input.pr-9")).toBeNull();
+		expect(text).not.toContain("Save invoice");
+		expect(text).not.toContain("Add line item");
+		expect(text).not.toContain("Review compliance settings");
 
 		await act(async () => root.unmount());
 	});

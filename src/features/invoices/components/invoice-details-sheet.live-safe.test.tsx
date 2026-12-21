@@ -79,7 +79,6 @@ async function renderSheet() {
 					open
 					onOpenChange={() => undefined}
 					invoice={invoice}
-					onSave={() => undefined}
 				/>
 			</QueryClientProvider>,
 		);

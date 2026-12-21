@@ -9,6 +9,7 @@ import {
 	Download,
 	ExternalLink,
 	FileEdit,
+	FileText,
 	MoreHorizontal,
 	ReceiptText,
 	Repeat2,
@@ -75,7 +76,6 @@ import {
 import { toast } from "#/components/ui/use-toast";
 import { duplicateInvoiceNumberSet } from "#/features/invoices/cleanup";
 import { CreateInvoiceSheet } from "#/features/invoices/components/create-invoice-sheet";
-import { EditInvoiceDialog } from "#/features/invoices/components/edit-invoice-dialog";
 import { InvoiceDetailsSheet } from "#/features/invoices/components/invoice-details-sheet";
 import {
 	formatCompactMoney,
@@ -120,7 +120,6 @@ import {
 	markInvoiceSent,
 	previewBulkCleanup,
 	renumberInvoices,
-	save,
 	updateStatus,
 } from "#/server/data/invoices";
 import { recordPayment } from "#/server/data/payments";
@@ -177,13 +176,6 @@ type CleanupPreview = {
 	blocked: CleanupPreviewItem[];
 };
 
-type InvoiceSaveInput = Omit<
-	InvoiceRecord,
-	"id" | "createdAt" | "updatedAt" | "lifecycle"
-> & {
-	id: Id<"invoices">;
-};
-
 type SegmentedStatusValue =
 	| "all"
 	| "draft"
@@ -231,47 +223,6 @@ function toLocalDateInputValue(date: Date) {
 	return `${year}-${month}-${day}`;
 }
 
-function toInvoiceSaveInput(invoice: InvoiceRecord): InvoiceSaveInput {
-	return {
-		id: invoice.id as Id<"invoices">,
-		token: invoice.token,
-		documentType: invoice.documentType,
-		convertedToInvoiceId: invoice.convertedToInvoiceId,
-		shipmentDetails: invoice.shipmentDetails,
-		depositRequest: invoice.depositRequest,
-		invoiceNumber: invoice.invoiceNumber,
-		customerName: invoice.customerName,
-		logoUrl: invoice.logoUrl,
-		customerPoNumber: invoice.customerPoNumber,
-		currency: invoice.currency,
-		type: invoice.type,
-		invoiceSize: invoice.invoiceSize,
-		dateFormat: invoice.dateFormat,
-		paymentTermsDays: invoice.paymentTermsDays,
-		template: invoice.template,
-		issueDate: invoice.issueDate,
-		dueDate: invoice.dueDate,
-		status: invoice.status,
-		total: invoice.total,
-		balance: invoice.balance,
-		paymentAmount: invoice.paymentAmount,
-		paymentDetails: invoice.paymentDetails,
-		paymentLink: invoice.paymentLink,
-		paymentProvider: invoice.paymentProvider,
-		paidAt: invoice.paidAt,
-		paymentReference: invoice.paymentReference,
-		deliveredAt: invoice.deliveredAt,
-		canceledAt: invoice.canceledAt,
-		deletedAt: invoice.deletedAt,
-		notes: invoice.notes,
-		lineItems: invoice.lineItems,
-		compliance: invoice.compliance,
-		fiscalization: invoice.fiscalization,
-		reminder: invoice.reminder,
-		sync: invoice.sync,
-	};
-}
-
 async function readXlsxInvoiceData(file: File) {
 	const XLSX = await import("xlsx");
 	const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
@@ -307,9 +258,10 @@ function InvoicesIndex() {
 	const [activeInvoiceId, setActiveInvoiceId] = useState<Id<"invoices"> | null>(
 		null,
 	);
-	// Which surface the active invoice opens in: the details sheet (default and
-	// headline click) or the full composer (drafts, from the "Edit invoice" row
-	// action). Issued invoices always fall back to the details sheet.
+	// Which surface the active invoice opens in: the composer sheet for
+	// editable drafts, or the read-only details sheet for issued invoices (and
+	// explicit "View invoice details" actions). Issued invoices always fall
+	// back to the details sheet because they are immutable.
 	const [invoiceSurface, setInvoiceSurface] = useState<"details" | "edit">(
 		"details",
 	);
@@ -849,8 +801,8 @@ function InvoicesIndex() {
 		setInvoiceSurface("details");
 	};
 
-	// A draft opens the composer; an issued invoice keeps the details sheet
-	// (correction + version history) even if "Edit invoice" was the trigger.
+	// A draft opens the composer sheet; an issued invoice keeps the read-only
+	// details sheet (correction + version history) even if an edit was asked for.
 	const activeInvoiceIssued = Boolean(
 		activeInvoice && isInvoiceIssued(activeInvoice),
 	);
@@ -882,7 +834,11 @@ function InvoicesIndex() {
 					type="button"
 					onClick={() => {
 						if (canMutate) {
-							openInvoiceDetails(invoice.id as Id<"invoices">);
+							if (isInvoiceIssued(invoice)) {
+								openInvoiceDetails(invoice.id as Id<"invoices">);
+							} else {
+								openInvoiceComposer(invoice.id as Id<"invoices">);
+							}
 							return;
 						}
 						// WP-E: viewers get the public read-only view instead of
@@ -893,11 +849,14 @@ function InvoicesIndex() {
 					}}
 					className="block min-w-0 max-w-full text-left"
 				>
-					{/* A visually-hidden prefix keeps "Edit invoice" in the
-					    computed name while every visible span (number, customer,
-					    duplicate badge) stays part of it — WCAG 2.5.3. */}
+					{/* A visually-hidden prefix keeps the action in the computed
+					    name while every visible span (number, customer, duplicate
+					    badge) stays part of it — WCAG 2.5.3. Drafts open the
+					    composer; issued invoices open read-only details. */}
 					<span className="sr-only">
-						{canMutate ? "Edit invoice " : "View invoice "}
+						{canMutate && !isInvoiceIssued(invoice)
+							? "Edit invoice "
+							: "View invoice "}
 					</span>
 					<span className="block truncate font-mono text-[13px] font-medium text-ink">
 						{invoice.invoiceNumber}
@@ -1023,13 +982,34 @@ function InvoicesIndex() {
 				className="min-w-47 border-rule bg-paper-2 p-1 text-ink"
 			>
 				{canMutate ? (
-					<DropdownMenuItem
-						onClick={() => openInvoiceComposer(invoice.id as Id<"invoices">)}
-						className="focus:bg-brand-soft"
-					>
-						<FileEdit className="mr-2 h-4 w-4" />
-						Edit invoice
-					</DropdownMenuItem>
+					isInvoiceIssued(invoice) ? (
+						<DropdownMenuItem
+							onClick={() => openInvoiceDetails(invoice.id as Id<"invoices">)}
+							className="focus:bg-brand-soft"
+						>
+							<FileText className="mr-2 h-4 w-4" />
+							View invoice details
+						</DropdownMenuItem>
+					) : (
+						<>
+							<DropdownMenuItem
+								onClick={() =>
+									openInvoiceComposer(invoice.id as Id<"invoices">)
+								}
+								className="focus:bg-brand-soft"
+							>
+								<FileEdit className="mr-2 h-4 w-4" />
+								Edit invoice
+							</DropdownMenuItem>
+							<DropdownMenuItem
+								onClick={() => openInvoiceDetails(invoice.id as Id<"invoices">)}
+								className="focus:bg-brand-soft"
+							>
+								<FileText className="mr-2 h-4 w-4" />
+								View invoice details
+							</DropdownMenuItem>
+						</>
+					)
 				) : null}
 				{invoice.token ? (
 					<>
@@ -1783,16 +1763,6 @@ function InvoicesIndex() {
 				}}
 				invoice={activeInvoice as InvoiceRecord | null | undefined}
 				onEditDraft={openInvoiceComposer}
-				onSave={async (invoice) => {
-					const saveable = toInvoiceSaveInput(invoice);
-					const { client, userId } = requireSupabase();
-					await save(client, userId, {
-						...saveable,
-						scheduledAt: saveable.scheduledAt
-							? new Date(saveable.scheduledAt).toISOString()
-							: undefined,
-					});
-				}}
 				onStatusChange={async (id, status, details) => {
 					await onStatusChange(id, status, details);
 				}}
@@ -1833,7 +1803,7 @@ function InvoicesIndex() {
 				onCreated={() => setImportedDraft(null)}
 			/>
 
-			<EditInvoiceDialog
+			<CreateInvoiceSheet
 				open={openComposerEdit}
 				invoice={activeInvoice as InvoiceRecord | null | undefined}
 				onOpenChange={(open) => {

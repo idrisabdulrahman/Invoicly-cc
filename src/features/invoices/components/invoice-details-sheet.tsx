@@ -1,18 +1,3 @@
-import {
-	closestCenter,
-	DndContext,
-	type DragEndEvent,
-	PointerSensor,
-	useSensor,
-	useSensors,
-} from "@dnd-kit/core";
-import {
-	arrayMove,
-	SortableContext,
-	useSortable,
-	verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { useQuery } from "@tanstack/react-query";
 import {
 	ArrowDownToLine,
@@ -21,11 +6,8 @@ import {
 	Copy,
 	ExternalLink,
 	FileText,
-	GripVertical,
-	Plus,
 	Send,
 	Share2,
-	X,
 } from "lucide-react";
 import {
 	cloneElement,
@@ -34,11 +16,9 @@ import {
 	type ReactNode,
 	useEffect,
 	useId,
-	useRef,
 	useState,
 } from "react";
 import { FaTelegram, FaWhatsapp } from "react-icons/fa6";
-import { DatePicker } from "#/components/navigation/DatePicker";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -72,19 +52,13 @@ import {
 	WITHHOLDING_ENTITY_TYPE_OPTIONS,
 	WITHHOLDING_RESIDENCY_OPTIONS,
 } from "#/features/compliance/nigeria";
-import {
-	netPayableFromCompliance,
-	PERSISTABLE_WARNING_CODES,
-} from "#/features/compliance/persist";
+import { netPayableFromCompliance } from "#/features/compliance/persist";
 import {
 	JURISDICTION_OPTIONS,
 	type JurisdictionCode,
 	type SellerTaxStatus,
 	TAX_TREATMENT_OPTIONS,
 	type TaxTreatment,
-	type WithholdingCategory,
-	type WithholdingRecipientEntityType,
-	type WithholdingRecipientResidency,
 } from "#/features/compliance/types";
 import { isEInvoicingEnabled } from "#/features/einvoicing/flag";
 import { EInvoicingOnly } from "#/features/einvoicing/live-safe";
@@ -92,18 +66,14 @@ import type { MockScenario } from "#/features/einvoicing/provider-adapter";
 import { invoiceTotal } from "#/features/invoices/calculate";
 import { CorrectInvoiceDialog } from "#/features/invoices/components/correct-invoice-dialog";
 import { DeliveryUpgradeNotice } from "#/features/invoices/components/delivery-upgrade-notice";
-import { NotesEditor } from "#/features/invoices/components/editor/notes-editor";
 import { GraceDeleteInvoiceControl } from "#/features/invoices/components/grace-delete-invoice-control";
 import { InvoiceVersionHistory } from "#/features/invoices/components/invoice-version-history";
 import { PaymentClaimsSection } from "#/features/invoices/components/payment-claims-section";
-import { SUPPORTED_INVOICE_CURRENCIES } from "#/features/invoices/currency";
 import { formatInvoiceDate, formatMoney } from "#/features/invoices/format";
-import { toEditorDoc } from "#/features/invoices/invoice-document-adapter";
 import { buildInvoiceShareLinks } from "#/features/invoices/share-links";
-import type { InvoiceLineItem, InvoiceRecord } from "#/features/invoices/types";
+import type { InvoiceRecord } from "#/features/invoices/types";
 import { INVOICE_DOCUMENT_TYPE_LABELS } from "#/features/invoices/types";
 import { useUnifiedAuth } from "#/lib/auth-hook";
-import type { EditorDoc } from "#/lib/invoice-document/types";
 import { useSupabaseSession } from "#/lib/supabase-session";
 import { useWorkspaceDeliveryCapability } from "#/lib/use-delivery-capability";
 import { isInvoiceIssued } from "#/server/data/invoice-numbering";
@@ -114,7 +84,6 @@ type Props = {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	invoice: InvoiceRecord | null | undefined;
-	onSave: (invoice: InvoiceRecord) => Promise<void> | void;
 	onStatusChange?: (
 		id: string,
 		status: InvoiceRecord["status"],
@@ -126,8 +95,9 @@ type Props = {
 		reference?: string,
 	) => Promise<void> | void;
 	/**
-	 * A draft is edited in the full composer, not inline here. The sheet hands
-	 * the row id back so the list can close the sheet and open the composer.
+	 * Editing belongs to the composer sheet, never this one. A draft viewed here
+	 * hands the row id back so the list can close this sheet and open the
+	 * composer.
 	 */
 	onEditDraft?: (invoiceId: string) => void;
 };
@@ -138,15 +108,6 @@ type SubmissionGuidanceResponse = {
 	rejectionGuidance?: { code: string; fix: string } | null;
 	error?: string;
 };
-
-const AUTOSAVE_DEBOUNCE_MS = 1600;
-
-/**
- * M4: the currency picker reads the one shared currency list. There is no
- * in-app conversion table any more — switching currency never rewrites a line
- * price, and the live NGN rate is captured server-side at issue.
- */
-const CURRENCY_OPTIONS = SUPPORTED_INVOICE_CURRENCIES;
 
 function formatDate(value: string) {
 	return formatInvoiceDate(value, "ng");
@@ -180,63 +141,6 @@ async function readSendEmailPayload(response: Response) {
 			.slice(0, 240);
 		return { error: message || undefined };
 	}
-}
-
-function serializeInvoiceDraft(invoice: InvoiceRecord) {
-	return JSON.stringify({
-		id: invoice.id,
-		token: invoice.token,
-		documentType: invoice.documentType,
-		correctsInvoiceId: invoice.correctsInvoiceId,
-		convertedToInvoiceId: invoice.convertedToInvoiceId,
-		shipmentDetails: invoice.shipmentDetails,
-		depositRequest: invoice.depositRequest,
-		invoiceNumber: invoice.invoiceNumber,
-		customerName: invoice.customerName,
-		customerPoNumber: invoice.customerPoNumber,
-		logoUrl: invoice.logoUrl,
-		currency: invoice.currency,
-		type: invoice.type,
-		invoiceSize: invoice.invoiceSize,
-		dateFormat: invoice.dateFormat,
-		paymentTermsDays: invoice.paymentTermsDays,
-		template: invoice.template,
-		issueDate: invoice.issueDate,
-		dueDate: invoice.dueDate,
-		status: invoice.status,
-		paymentDetails: invoice.paymentDetails,
-		paidAt: invoice.paidAt,
-		paymentReference: invoice.paymentReference,
-		notes: invoice.notes,
-		lineItems: invoice.lineItems,
-		compliance: invoice.compliance,
-	});
-}
-
-function withPersistableCompliance(invoice: InvoiceRecord): InvoiceRecord {
-	const withoutManualPaymentLink: InvoiceRecord = {
-		...invoice,
-		paymentLink: undefined,
-		paymentProvider:
-			invoice.paymentProvider === "manual"
-				? undefined
-				: invoice.paymentProvider,
-	};
-	if (!invoice.compliance) return withoutManualPaymentLink;
-	const {
-		netPayable: _netPayable,
-		sellerTaxStatus: _sellerTaxStatus,
-		...persistableCompliance
-	} = invoice.compliance;
-	return {
-		...withoutManualPaymentLink,
-		compliance: {
-			...persistableCompliance,
-			warnings: invoice.compliance.warnings.filter((warning) =>
-				PERSISTABLE_WARNING_CODES.has(warning),
-			),
-		} as InvoiceRecord["compliance"],
-	};
 }
 
 function withDerivedCompliance(invoice: InvoiceRecord): InvoiceRecord {
@@ -299,61 +203,6 @@ function withDerivedCompliance(invoice: InvoiceRecord): InvoiceRecord {
 			buyer,
 		},
 	};
-}
-
-function NumberStepperInput({
-	value,
-	disabled,
-	min,
-	step,
-	onChange,
-	label = "value",
-}: {
-	value: number;
-	disabled: boolean;
-	min: number;
-	step: number;
-	onChange: (value: number) => void;
-	label?: string;
-}) {
-	const apply = (next: number) => {
-		const rounded = step < 1 ? Math.round(next * 100) / 100 : Math.round(next);
-		onChange(Math.max(min, rounded));
-	};
-
-	return (
-		<div className="flex h-10 items-center overflow-hidden rounded-md border border-rule bg-paper-2">
-			<button
-				type="button"
-				disabled={disabled}
-				onClick={() => apply(value - step)}
-				className="inline-flex h-full w-10 items-center justify-center border-r border-rule text-ink-2 transition-colors hover:bg-paper-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
-				aria-label={`Decrease ${label}`}
-			>
-				-
-			</button>
-			<input
-				disabled={disabled}
-				type="number"
-				min={min}
-				step={step}
-				value={value}
-				aria-label={label}
-				onFocus={(event) => event.currentTarget.select()}
-				onChange={(event) => apply(Number(event.target.value) || min)}
-				className="h-full w-full border-0 bg-transparent px-3 text-center text-sm text-ink [appearance:textfield] outline-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-			/>
-			<button
-				type="button"
-				disabled={disabled}
-				onClick={() => apply(value + step)}
-				className="inline-flex h-full w-10 items-center justify-center border-l border-rule text-ink-2 transition-colors hover:bg-paper-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
-				aria-label={`Increase ${label}`}
-			>
-				+
-			</button>
-		</div>
-	);
 }
 
 function Section({
@@ -423,10 +272,10 @@ function CompactMetric({ label, value }: { label: string; value: string }) {
 }
 
 /**
- * DRAFT read-only presentation. A draft is now edited in the full composer, so
- * the details sheet only reads the document back: the same values the old
- * inline editor held, rendered as a description list with no inputs, selects,
- * drag handles, or add/remove controls.
+ * READ-ONLY presentation for any invoice opened in this sheet. Editing lives
+ * in the composer sheet, so this surface only reads the document back: the
+ * same values the old inline editor held, rendered as a description list with
+ * no inputs, selects, drag handles, or add/remove controls.
  */
 function ReadOnlyField({ label, value }: { label: string; value: ReactNode }) {
 	const display =
@@ -462,8 +311,8 @@ function editorDocToPlainText(notes: InvoiceRecord["notes"]): string {
 
 /**
  * The three document sections ("Invoice details", "Nigeria compliance", "Line
- * items") rendered read-only for a draft. Shared by nothing else: the issued
- * path keeps its editable form below.
+ * items") rendered read-only for drafts and issued invoices alike. No invoice
+ * opened in this sheet can be edited here; the composer owns writing.
  */
 function DraftDocumentSummary({ draft }: { draft: InvoiceRecord }) {
 	const compliance = draft.compliance;
@@ -806,49 +655,10 @@ function InvoiceDetailsLoader() {
 	);
 }
 
-function SortableLineItem({
-	id,
-	children,
-}: {
-	id: string;
-	children: ReactNode;
-}) {
-	const {
-		attributes,
-		listeners,
-		setNodeRef,
-		transform,
-		transition,
-		isDragging,
-	} = useSortable({ id });
-
-	const style = {
-		transform: CSS.Transform.toString(transform),
-		transition,
-		opacity: isDragging ? 0.5 : 1,
-	};
-
-	return (
-		<div ref={setNodeRef} style={style} className="flex items-start gap-2">
-			<button
-				type="button"
-				className="mt-3 shrink-0 cursor-grab touch-none text-ink-3 hover:text-ink active:cursor-grabbing"
-				aria-label="Drag to reorder"
-				{...attributes}
-				{...listeners}
-			>
-				<GripVertical className="h-4 w-4" />
-			</button>
-			<div className="min-w-0 flex-1">{children}</div>
-		</div>
-	);
-}
-
 export function InvoiceDetailsSheet({
 	open,
 	onOpenChange,
 	invoice,
-	onSave,
 	onStatusChange,
 	onRecordPayment,
 	onEditDraft,
@@ -905,13 +715,6 @@ export function InvoiceDetailsSheet({
 	const [draft, setDraft] = useState<InvoiceRecord | null>(
 		invoice ? withDerivedCompliance(invoice) : null,
 	);
-	const draftRef = useRef(draft);
-	draftRef.current = draft;
-	const [editing, setEditing] = useState(false);
-	const [saving, setSaving] = useState(false);
-	const [savePillState, setSavePillState] = useState<
-		"idle" | "saved" | "error"
-	>("idle");
 	const [recipientEmail, setRecipientEmail] = useState("");
 	const [paymentReference, setPaymentReference] = useState("");
 	const [isSendingEmail, setIsSendingEmail] = useState(false);
@@ -924,26 +727,14 @@ export function InvoiceDetailsSheet({
 	);
 	const [rescheduleAt, setRescheduleAt] = useState("");
 	const [emailStatus, setEmailStatus] = useState<string | null>(null);
-	const [showCompliance, setShowCompliance] = useState(false);
 	const [showPayment, setShowPayment] = useState(false);
-	const [showNotes, setShowNotes] = useState(false);
 	// Voiding an issued invoice is irreversible (corrections are credit notes),
 	// so it asks first instead of flipping the status on one click (UX-08).
 	const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
-	const lastSavedSnapshotRef = useRef("");
-	const autosaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-	const savePillTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-	const lineItemsScrollRef = useRef<HTMLDivElement | null>(null);
-	const pendingLineInputRef = useRef<HTMLInputElement | null>(null);
-	const [pendingFocusLineId, setPendingFocusLineId] = useState<string | null>(
-		null,
-	);
 
 	useEffect(() => {
 		const normalizedInvoice = invoice ? withDerivedCompliance(invoice) : null;
 		setDraft(normalizedInvoice);
-		setEditing(false);
-		setSaving(false);
 		setEmailStatus(null);
 		setRecipientEmail(normalizedInvoice?.compliance?.buyer?.email ?? "");
 		setRescheduleAt(
@@ -952,14 +743,7 @@ export function InvoiceDetailsSheet({
 				: "",
 		);
 		setPaymentReference(normalizedInvoice?.paymentReference ?? "");
-		setShowCompliance(false);
 		setShowPayment(Boolean(normalizedInvoice?.paymentReference));
-		setShowNotes(
-			Boolean(normalizedInvoice?.notes || normalizedInvoice?.paymentDetails),
-		);
-		lastSavedSnapshotRef.current = normalizedInvoice
-			? serializeInvoiceDraft(normalizedInvoice)
-			: "";
 	}, [invoice]);
 
 	useEffect(() => {
@@ -982,201 +766,9 @@ export function InvoiceDetailsSheet({
 		});
 	}, [workspace]);
 
-	useEffect(() => {
-		return () => {
-			if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current);
-			if (savePillTimeoutRef.current) clearTimeout(savePillTimeoutRef.current);
-		};
-	}, []);
-
-	const showSavePill = (state: "saved" | "error") => {
-		if (savePillTimeoutRef.current) clearTimeout(savePillTimeoutRef.current);
-		setSavePillState(state);
-		savePillTimeoutRef.current = setTimeout(() => {
-			setSavePillState("idle");
-		}, 1400);
-	};
-
-	const persistDraft = async (nextDraft: InvoiceRecord) => {
-		const snapshot = serializeInvoiceDraft(nextDraft);
-		if (snapshot === lastSavedSnapshotRef.current) {
-			return;
-		}
-
-		setSaving(true);
-		try {
-			await Promise.resolve(onSave(withPersistableCompliance(nextDraft)));
-			lastSavedSnapshotRef.current = snapshot;
-			showSavePill("saved");
-		} catch (error) {
-			showSavePill("error");
-			toast({
-				title: "Could not save invoice",
-				description: error instanceof Error ? error.message : "Unknown error",
-				variant: "error",
-			});
-			throw error;
-		} finally {
-			setSaving(false);
-		}
-	};
-
-	useEffect(() => {
-		if (!editing || !draft) return;
-
-		const snapshot = serializeInvoiceDraft(draft);
-		if (snapshot === lastSavedSnapshotRef.current) return;
-
-		if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current);
-		autosaveTimeoutRef.current = setTimeout(() => {
-			const current = draftRef.current;
-			if (current) void persistDraft(current).catch(() => undefined);
-		}, AUTOSAVE_DEBOUNCE_MS);
-
-		return () => {
-			if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current);
-		};
-	}, [draft, editing, onSave]);
-
-	const updateLine = (
-		id: string,
-		patch: Partial<Pick<InvoiceLineItem, "name" | "quantity" | "price">>,
-	) => {
-		setDraft((prev) => {
-			if (!prev) return prev;
-			return withDerivedCompliance({
-				...prev,
-				lineItems: prev.lineItems.map((item) =>
-					item.id === id ? { ...item, ...patch } : item,
-				),
-			});
-		});
-	};
-
-	const addLineItem = () => {
-		const nextId = `li-${crypto.randomUUID()}`;
-		setDraft((prev) => {
-			if (!prev) return prev;
-			return withDerivedCompliance({
-				...prev,
-				lineItems: [
-					...prev.lineItems,
-					{
-						id: nextId,
-						name: "",
-						quantity: 1,
-						price: 0,
-					},
-				],
-			});
-		});
-		setPendingFocusLineId(nextId);
-	};
-
-	const sensors = useSensors(
-		useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-	);
-
-	const handleDragEnd = (event: DragEndEvent) => {
-		const { active, over } = event;
-		if (!over || active.id === over.id) return;
-		setDraft((prev) => {
-			if (!prev) return prev;
-			const oldIndex = prev.lineItems.findIndex((i) => i.id === active.id);
-			const newIndex = prev.lineItems.findIndex((i) => i.id === over.id);
-			if (oldIndex === -1 || newIndex === -1) return prev;
-			return withDerivedCompliance({
-				...prev,
-				lineItems: arrayMove(prev.lineItems, oldIndex, newIndex),
-			});
-		});
-	};
-
-	useEffect(() => {
-		if (!pendingFocusLineId) return;
-		lineItemsScrollRef.current?.scrollTo({
-			top: lineItemsScrollRef.current.scrollHeight,
-			behavior: "smooth",
-		});
-		const focusTimer = window.setTimeout(() => {
-			pendingLineInputRef.current?.focus();
-			setPendingFocusLineId(null);
-		}, 80);
-		return () => window.clearTimeout(focusTimer);
-	}, [pendingFocusLineId, draft?.lineItems.length]);
-
-	const removeLineItem = (id: string) => {
-		setDraft((prev) => {
-			if (!prev) return prev;
-			if (prev.lineItems.length === 1) {
-				return withDerivedCompliance({
-					...prev,
-					lineItems: [
-						{
-							id: `li-${crypto.randomUUID()}`,
-							name: "",
-							quantity: 1,
-							price: 0,
-						},
-					],
-				});
-			}
-			return withDerivedCompliance({
-				...prev,
-				lineItems: prev.lineItems.filter((item) => item.id !== id),
-			});
-		});
-	};
-
-	const updateCurrency = (nextCurrency: string) => {
-		const normalized = nextCurrency.trim().toUpperCase();
-		patchDraft((prev) => {
-			const currentCurrency = prev.currency.trim().toUpperCase();
-			if (currentCurrency === normalized) return prev;
-			// M4: switching currency only relabels the document. Line prices are
-			// never rewritten from a guessed rate; the live NGN rate is captured
-			// server-side when the invoice is issued.
-			return {
-				...prev,
-				currency: normalized,
-				template:
-					normalized !== "NGN" && prev.template === "Default"
-						? "Cross-border"
-						: prev.template,
-			};
-		});
-	};
-
-	const patchDraft = (apply: (current: InvoiceRecord) => InvoiceRecord) => {
-		setDraft((prev) => (prev ? withDerivedCompliance(apply(prev)) : prev));
-	};
-
-	const onSaveDraft = async () => {
-		if (!draft) return;
-		if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current);
-		try {
-			await persistDraft(draft);
-		} catch {
-			return;
-		}
-	};
-
-	const onResetDraft = () => {
-		if (!invoice) return;
-		if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current);
-		const normalizedInvoice = withDerivedCompliance(invoice);
-		setDraft(normalizedInvoice);
-		setRecipientEmail(normalizedInvoice.compliance?.buyer?.email ?? "");
-		setPaymentReference(normalizedInvoice.paymentReference ?? "");
-		lastSavedSnapshotRef.current = serializeInvoiceDraft(normalizedInvoice);
-		setSavePillState("idle");
-	};
-
-	// M3b: the server already stored the correction. Show the corrected document
-	// and mark the snapshot saved so the autosave effect cannot re-write over it.
+	// M3b: the server already stored the correction; show the corrected document.
 	const onCorrected = (corrected: InvoiceRecord) => {
 		setDraft(corrected);
-		lastSavedSnapshotRef.current = serializeInvoiceDraft(corrected);
 	};
 
 	// M3b: a grace delete removed the row; close the sheet on the (now stale) id.
@@ -1396,9 +988,9 @@ export function InvoiceDetailsSheet({
 			]
 		: [];
 
-	// Drafts are edited in the full composer (`onEditDraft`); the sheet only
-	// reads a draft back. Issued invoices keep the existing inline surface with
-	// its correction/version-history controls.
+	// Editing belongs to the composer sheet (`onEditDraft`). This sheet only
+	// reads the document back, for drafts and issued invoices alike; issued
+	// invoices also keep their correction/version-history controls.
 	const draftIssued = draft ? isInvoiceIssued(draft) : false;
 
 	return (
@@ -1408,7 +1000,11 @@ export function InvoiceDetailsSheet({
 					side="right"
 					contentClassName="w-full sm:max-w-[680px] lg:max-w-[760px] p-0"
 					className="flex h-full min-h-0 flex-col border-rule bg-paper p-0 text-ink bg-none"
-					title={draft ? `Edit ${draft.invoiceNumber}` : "Edit invoice"}
+					title={
+						draft
+							? `${draftIssued ? "Invoice" : "Edit"} ${draft.invoiceNumber}`
+							: "Invoice details"
+					}
 				>
 					{draft ? (
 						<>
@@ -1426,7 +1022,7 @@ export function InvoiceDetailsSheet({
 											</SheetTitle>
 											<SheetDescription className="mt-2 text-sm text-ink-2">
 												{draftIssued
-													? "Edit the live invoice without leaving the list view."
+													? "Issued invoice — read-only. Corrections are issued as a credit or debit note."
 													: "Review this draft here, then open the composer to edit it."}
 											</SheetDescription>
 										</div>
@@ -1450,790 +1046,20 @@ export function InvoiceDetailsSheet({
 
 							<div className="@container flex-1 overflow-y-auto px-6 py-6">
 								<div className="space-y-6">
-									{draftIssued ? (
-										<>
-											<Section
-												title="Invoice details"
-												subtitle="Core billing information and dates."
-											>
-												<div className="mb-5 grid gap-3 @sm:grid-cols-2 @2xl:grid-cols-4">
-													<CompactMetric
-														label="Issue date"
-														value={formatDate(draft.issueDate)}
-													/>
-													<CompactMetric
-														label="Due date"
-														value={formatDate(draft.dueDate)}
-													/>
-													<CompactMetric
-														label="Status"
-														value={draft.status.toUpperCase()}
-													/>
-													<CompactMetric
-														label="Total"
-														value={formatMoney(
-															invoiceTotal(draft),
-															draft.currency,
-														)}
-													/>
-												</div>
-
-												<div className="grid min-w-0 gap-4 @sm:grid-cols-2">
-													<Field label="Invoice number">
-														<Input
-															value={draft.invoiceNumber}
-															onChange={(event) =>
-																patchDraft((prev) => ({
-																	...prev,
-																	invoiceNumber:
-																		event.target.value.toUpperCase(),
-																}))
-															}
-															className="h-10 rounded-md border-rule bg-paper text-ink"
-														/>
-													</Field>
-													<Field label="Customer name">
-														<Input
-															value={draft.customerName}
-															onChange={(event) =>
-																patchDraft((prev) => ({
-																	...prev,
-																	customerName: event.target.value,
-																	compliance: prev.compliance
-																		? {
-																				...prev.compliance,
-																				buyer: {
-																					...prev.compliance.buyer,
-																					legalName: event.target.value,
-																				},
-																			}
-																		: prev.compliance,
-																}))
-															}
-															className="h-10 rounded-md border-rule bg-paper text-ink"
-														/>
-													</Field>
-													<Field label="Customer PO number">
-														<Input
-															value={draft.customerPoNumber ?? ""}
-															onChange={(event) =>
-																patchDraft((prev) => ({
-																	...prev,
-																	customerPoNumber: event.target.value.slice(
-																		0,
-																		80,
-																	),
-																}))
-															}
-															placeholder="PO number from the client"
-															className="h-10 rounded-md border-rule bg-paper text-ink"
-														/>
-													</Field>
-													<Field label="Issue date">
-														<DatePicker
-															value={draft.issueDate}
-															onChange={(v) =>
-																patchDraft((prev) => ({
-																	...prev,
-																	issueDate: v,
-																}))
-															}
-														/>
-													</Field>
-													<Field label="Due date">
-														<DatePicker
-															value={draft.dueDate}
-															onChange={(v) =>
-																patchDraft((prev) => ({ ...prev, dueDate: v }))
-															}
-														/>
-													</Field>
-													<div>
-														<Field label="Currency">
-															<select
-																value={draft.currency}
-																onChange={(event) =>
-																	updateCurrency(event.target.value)
-																}
-																className="h-10 w-full rounded-md border border-rule bg-paper px-3 text-sm text-ink outline-none"
-															>
-																{CURRENCY_OPTIONS.map((option) => (
-																	<option key={option} value={option}>
-																		{option}
-																	</option>
-																))}
-															</select>
-														</Field>
-														{draft.currency.trim().toUpperCase() !== "NGN" ? (
-															<p className="mt-2 text-xs text-ink-3">
-																{draft.exchangeRate
-																	? `NGN rate captured at issue: ${formatMoney(
-																			draft.exchangeRate,
-																			"NGN",
-																		)} per 1 ${draft.currency.trim().toUpperCase()}${
-																			draft.exchangeRateSource
-																				? ` · ${draft.exchangeRateSource}`
-																				: ""
-																		}${
-																			draft.exchangeRateCapturedAt
-																				? ` · ${new Date(
-																						draft.exchangeRateCapturedAt,
-																					).toLocaleDateString("en-NG")}`
-																				: ""
-																		}`
-																	: "The live NGN rate is captured when this invoice is issued. NGN figures are for reporting and tax only."}
-															</p>
-														) : null}
-													</div>
-													<Field label="Template">
-														<Input
-															value={draft.template}
-															onChange={(event) =>
-																patchDraft((prev) => ({
-																	...prev,
-																	template: event.target.value,
-																}))
-															}
-															className="h-10 rounded-md border-rule bg-paper text-ink"
-														/>
-													</Field>
-												</div>
-											</Section>
-
-											<Section
-												title="Nigeria compliance"
-												subtitle="Keep TIN, VAT, WHT, and settlement guidance aligned with the live invoice."
-											>
-												{!showCompliance ? (
-													<Button
-														type="button"
-														variant="ghost"
-														onClick={() => setShowCompliance(true)}
-														className="h-9 rounded-md border border-rule bg-paper px-4 text-sm text-ink-2 hover:bg-paper-2 hover:text-ink"
-													>
-														Review compliance settings
-													</Button>
-												) : (
-													<>
-														<div className="grid gap-4 @sm:grid-cols-2">
-															<Field label="Seller TIN">
-																<Input
-																	value={draft.compliance?.seller?.taxId ?? ""}
-																	onChange={(event) =>
-																		patchDraft((prev) => ({
-																			...prev,
-																			compliance: prev.compliance
-																				? {
-																						...prev.compliance,
-																						seller: {
-																							...prev.compliance.seller,
-																							taxId: event.target.value,
-																						},
-																					}
-																				: prev.compliance,
-																		}))
-																	}
-																	placeholder="10-12 digit TIN"
-																	className="h-10 rounded-md border-rule bg-paper text-ink"
-																/>
-															</Field>
-															{draft.status === "scheduled" ? (
-																<ScheduledSendControls
-																	rescheduleAt={rescheduleAt}
-																	onRescheduleAtChange={setRescheduleAt}
-																	onReschedule={() => void onReschedule()}
-																	onCancelSchedule={() =>
-																		void onCancelSchedule()
-																	}
-																/>
-															) : null}
-															<Field label="CAC RC Number">
-																<Input
-																	value={
-																		draft.compliance?.seller?.rcNumber ?? ""
-																	}
-																	onChange={(event) =>
-																		patchDraft((prev) => ({
-																			...prev,
-																			compliance: prev.compliance
-																				? {
-																						...prev.compliance,
-																						seller: {
-																							...prev.compliance.seller,
-																							rcNumber:
-																								event.target.value.toUpperCase(),
-																						},
-																					}
-																				: prev.compliance,
-																		}))
-																	}
-																	placeholder="RC-1234567"
-																	className="h-10 rounded-md border-rule bg-paper text-ink"
-																/>
-															</Field>
-															<Field label="Buyer TIN">
-																<Input
-																	value={draft.compliance?.buyer?.taxId ?? ""}
-																	onChange={(event) =>
-																		patchDraft((prev) => ({
-																			...prev,
-																			compliance: prev.compliance
-																				? {
-																						...prev.compliance,
-																						buyer: {
-																							...prev.compliance.buyer,
-																							taxId: event.target.value,
-																						},
-																					}
-																				: prev.compliance,
-																		}))
-																	}
-																	placeholder="10-12 digit TIN"
-																	className="h-10 rounded-md border-rule bg-paper text-ink"
-																/>
-															</Field>
-															<Field label="Buyer email for reminders">
-																<Input
-																	value={draft.compliance?.buyer?.email ?? ""}
-																	onChange={(event) => {
-																		const value = event.target.value;
-																		setRecipientEmail(value);
-																		patchDraft((prev) => ({
-																			...prev,
-																			compliance: prev.compliance
-																				? {
-																						...prev.compliance,
-																						buyer: {
-																							...prev.compliance.buyer,
-																							email: value,
-																						},
-																					}
-																				: prev.compliance,
-																		}));
-																	}}
-																	placeholder="client@email.com"
-																	className="h-10 rounded-md border-rule bg-paper text-ink"
-																/>
-															</Field>
-															<Field label="Seller country">
-																<select
-																	value={
-																		draft.compliance?.seller?.countryCode ??
-																		"NG"
-																	}
-																	onChange={(event) =>
-																		patchDraft((prev) => ({
-																			...prev,
-																			compliance: prev.compliance
-																				? {
-																						...prev.compliance,
-																						seller: {
-																							...prev.compliance.seller,
-																							countryCode: event.target
-																								.value as JurisdictionCode,
-																						},
-																					}
-																				: prev.compliance,
-																		}))
-																	}
-																	className="h-10 w-full rounded-md border border-rule bg-paper px-3 text-sm text-ink outline-none"
-																>
-																	{JURISDICTION_OPTIONS.map((option) => (
-																		<option
-																			key={option.value}
-																			value={option.value}
-																		>
-																			{option.label}
-																		</option>
-																	))}
-																</select>
-															</Field>
-															<Field label="Buyer country">
-																<select
-																	value={
-																		draft.compliance?.buyer?.countryCode ?? "NG"
-																	}
-																	onChange={(event) =>
-																		patchDraft((prev) => ({
-																			...prev,
-																			compliance: prev.compliance
-																				? {
-																						...prev.compliance,
-																						buyer: {
-																							...prev.compliance.buyer,
-																							countryCode: event.target
-																								.value as JurisdictionCode,
-																						},
-																						placeOfSupply: (prev.compliance
-																							.placeOfSupply ??
-																							event.target
-																								.value) as JurisdictionCode,
-																					}
-																				: prev.compliance,
-																		}))
-																	}
-																	className="h-10 w-full rounded-md border border-rule bg-paper px-3 text-sm text-ink outline-none"
-																>
-																	{JURISDICTION_OPTIONS.map((option) => (
-																		<option
-																			key={option.value}
-																			value={option.value}
-																		>
-																			{option.label}
-																		</option>
-																	))}
-																</select>
-															</Field>
-															<Field label="Seller tax status">
-																<select
-																	value={
-																		draft.compliance?.sellerTaxStatus ??
-																		"vat_registered"
-																	}
-																	onChange={(event) =>
-																		patchDraft((prev) => ({
-																			...prev,
-																			compliance: prev.compliance
-																				? {
-																						...prev.compliance,
-																						sellerTaxStatus: event.target
-																							.value as SellerTaxStatus,
-																						taxRuleSetVersion:
-																							prev.compliance
-																								.taxRuleSetVersion ??
-																							NIGERIA_TAX_RULE_SET_VERSION,
-																					}
-																				: prev.compliance,
-																		}))
-																	}
-																	className="h-10 w-full rounded-md border border-rule bg-paper px-3 text-sm text-ink outline-none"
-																>
-																	{SELLER_TAX_STATUS_OPTIONS.map((option) => (
-																		<option
-																			key={option.value}
-																			value={option.value}
-																		>
-																			{option.label}
-																		</option>
-																	))}
-																</select>
-															</Field>
-															<Field label="Tax treatment">
-																<select
-																	value={
-																		draft.compliance?.taxTreatment ?? "none"
-																	}
-																	onChange={(event) =>
-																		patchDraft((prev) => ({
-																			...prev,
-																			compliance: prev.compliance
-																				? {
-																						...prev.compliance,
-																						taxTreatment: event.target
-																							.value as TaxTreatment,
-																					}
-																				: prev.compliance,
-																		}))
-																	}
-																	className="h-10 w-full rounded-md border border-rule bg-paper px-3 text-sm text-ink outline-none"
-																>
-																	{TAX_TREATMENT_OPTIONS.map((option) => (
-																		<option
-																			key={option.value}
-																			value={option.value}
-																		>
-																			{option.label}
-																		</option>
-																	))}
-																</select>
-															</Field>
-															<Field label="VAT rate %">
-																<Input
-																	type="number"
-																	min={0}
-																	step={0.5}
-																	value={draft.compliance?.taxRate ?? 0}
-																	onChange={(event) =>
-																		patchDraft((prev) => ({
-																			...prev,
-																			compliance: prev.compliance
-																				? {
-																						...prev.compliance,
-																						taxRate:
-																							Number(event.target.value) || 0,
-																					}
-																				: prev.compliance,
-																		}))
-																	}
-																	className="h-10 rounded-md border-rule bg-paper text-ink"
-																/>
-															</Field>
-															<Field label="WHT category">
-																<select
-																	value={
-																		draft.compliance?.withholding?.category ??
-																		"none"
-																	}
-																	onChange={(event) =>
-																		patchDraft((prev) => ({
-																			...prev,
-																			compliance: prev.compliance
-																				? {
-																						...prev.compliance,
-																						withholding: {
-																							...(prev.compliance.withholding ??
-																								defaultWithholdingSelection()),
-																							category: event.target
-																								.value as WithholdingCategory,
-																						},
-																					}
-																				: prev.compliance,
-																		}))
-																	}
-																	className="h-10 w-full rounded-md border border-rule bg-paper px-3 text-sm text-ink outline-none"
-																>
-																	{WITHHOLDING_CATEGORY_OPTIONS.map(
-																		(option) => (
-																			<option
-																				key={option.value}
-																				value={option.value}
-																			>
-																				{option.label}
-																			</option>
-																		),
-																	)}
-																</select>
-															</Field>
-															<Field label="WHT recipient type">
-																<select
-																	value={
-																		draft.compliance?.withholding
-																			?.recipientEntityType ?? "corporate"
-																	}
-																	onChange={(event) =>
-																		patchDraft((prev) => ({
-																			...prev,
-																			compliance: prev.compliance
-																				? {
-																						...prev.compliance,
-																						withholding: {
-																							...(prev.compliance.withholding ??
-																								defaultWithholdingSelection()),
-																							recipientEntityType: event.target
-																								.value as WithholdingRecipientEntityType,
-																						},
-																					}
-																				: prev.compliance,
-																		}))
-																	}
-																	className="h-10 w-full rounded-md border border-rule bg-paper px-3 text-sm text-ink outline-none"
-																>
-																	{WITHHOLDING_ENTITY_TYPE_OPTIONS.map(
-																		(option) => (
-																			<option
-																				key={option.value}
-																				value={option.value}
-																			>
-																				{option.label}
-																			</option>
-																		),
-																	)}
-																</select>
-															</Field>
-															<Field label="WHT residency">
-																<select
-																	value={
-																		draft.compliance?.withholding
-																			?.recipientResidency ?? "resident"
-																	}
-																	onChange={(event) =>
-																		patchDraft((prev) => ({
-																			...prev,
-																			compliance: prev.compliance
-																				? {
-																						...prev.compliance,
-																						withholding: {
-																							...(prev.compliance.withholding ??
-																								defaultWithholdingSelection()),
-																							recipientResidency: event.target
-																								.value as WithholdingRecipientResidency,
-																						},
-																					}
-																				: prev.compliance,
-																		}))
-																	}
-																	className="h-10 w-full rounded-md border border-rule bg-paper px-3 text-sm text-ink outline-none"
-																>
-																	{WITHHOLDING_RESIDENCY_OPTIONS.map(
-																		(option) => (
-																			<option
-																				key={option.value}
-																				value={option.value}
-																			>
-																				{option.label}
-																			</option>
-																		),
-																	)}
-																</select>
-															</Field>
-														</div>
-
-														<div className="mt-5 grid gap-3 @sm:grid-cols-2 @2xl:grid-cols-4">
-															<CompactMetric
-																label="Subtotal"
-																value={formatMoney(
-																	draft.compliance?.subtotal ?? 0,
-																	draft.currency,
-																)}
-															/>
-															<CompactMetric
-																label={`${draft.compliance?.taxLabel ?? "VAT"} (${draft.compliance?.taxRate ?? 0}%)`}
-																value={formatMoney(
-																	draft.compliance?.totalTax ?? 0,
-																	draft.currency,
-																)}
-															/>
-															<CompactMetric
-																label={`${draft.compliance?.withholdingTaxLabel ?? "WHT"} (${draft.compliance?.withholdingTaxRate ?? 0}%)`}
-																value={formatMoney(
-																	-(
-																		draft.compliance?.withholdingTaxAmount ?? 0
-																	),
-																	draft.currency,
-																)}
-															/>
-															<CompactMetric
-																label="Net amount payable"
-																value={formatMoney(
-																	draft.compliance
-																		? netPayableFromCompliance(draft.compliance)
-																		: 0,
-																	draft.currency,
-																)}
-															/>
-														</div>
-
-														{draft.compliance?.regulatoryNotice ? (
-															<div className="mt-4 rounded-md border border-warn-line bg-warn-soft px-4 py-3 text-sm text-warn">
-																{draft.compliance.regulatoryNotice}
-															</div>
-														) : null}
-
-														{draft.compliance?.warnings.length ? (
-															<div className="mt-4 flex flex-wrap gap-2">
-																{draft.compliance.warnings.map((warning) => (
-																	<span
-																		key={warning}
-																		className="inline-flex rounded-full border border-warn-line bg-warn-soft px-2.5 py-1 text-[11px] text-warn"
-																	>
-																		{warning.replaceAll("_", " ")}
-																	</span>
-																))}
-															</div>
-														) : null}
-													</>
-												)}
-											</Section>
-
-											<Section
-												title="Line items"
-												subtitle="Update quantities, pricing, and descriptions."
-											>
-												<div className="hidden grid-cols-[minmax(0,1.35fr)_72px_minmax(0,1fr)_minmax(0,1.15fr)_32px] gap-2 px-1 text-xs font-medium text-ink-2 @2xl:grid">
-													<span>Description</span>
-													<span>Quantity</span>
-													<span>Unit price</span>
-													<span className="text-right">Line total</span>
-													<span />
-												</div>
-
-												<div
-													ref={lineItemsScrollRef}
-													className="max-h-[420px] space-y-3 overflow-y-auto pr-1"
-												>
-													<DndContext
-														sensors={sensors}
-														collisionDetection={closestCenter}
-														onDragEnd={handleDragEnd}
-													>
-														<SortableContext
-															items={draft.lineItems.map((i) => i.id)}
-															strategy={verticalListSortingStrategy}
-														>
-															{draft.lineItems.map((item) => (
-																<SortableLineItem key={item.id} id={item.id}>
-																	<div className="rounded-md border border-rule bg-paper p-3 @2xl:border-0 @2xl:bg-transparent @2xl:p-0">
-																		<div className="grid min-w-0 gap-2 @2xl:grid-cols-[minmax(0,1.35fr)_72px_minmax(0,1fr)_minmax(0,1.15fr)_32px] @2xl:items-center">
-																			<div>
-																				<div className="mb-2 text-[11px] text-ink-3 @2xl:hidden">
-																					Description
-																				</div>
-																				<Input
-																					ref={
-																						item.id === pendingFocusLineId
-																							? pendingLineInputRef
-																							: undefined
-																					}
-																					value={item.name}
-																					onChange={(event) =>
-																						updateLine(item.id, {
-																							name: event.target.value,
-																						})
-																					}
-																					placeholder="Item description"
-																					className="h-10 rounded-md border-rule bg-paper text-ink"
-																				/>
-																			</div>
-																			<div>
-																				<div className="mb-2 text-[11px] text-ink-3 @2xl:hidden">
-																					Quantity
-																				</div>
-																				<NumberStepperInput
-																					disabled={false}
-																					value={item.quantity}
-																					min={1}
-																					step={1}
-																					label="Quantity"
-																					onChange={(quantity) =>
-																						updateLine(item.id, { quantity })
-																					}
-																				/>
-																			</div>
-																			<div>
-																				<div className="mb-2 text-[11px] text-ink-3 @2xl:hidden">
-																					Unit price
-																				</div>
-																				<NumberStepperInput
-																					disabled={false}
-																					value={item.price}
-																					min={0}
-																					step={0.01}
-																					label="Unit price"
-																					onChange={(price) =>
-																						updateLine(item.id, { price })
-																					}
-																				/>
-																			</div>
-																			<div>
-																				<div className="mb-2 text-[11px] text-ink-3 @2xl:hidden">
-																					Line total
-																				</div>
-																				<div className="flex h-10 items-center justify-between rounded-md border border-rule bg-paper px-3 text-sm font-medium text-ink @2xl:justify-end">
-																					<span className="@2xl:hidden text-ink-3">
-																						Total
-																					</span>
-																					<span className="text-right">
-																						{formatMoney(
-																							item.quantity * item.price,
-																							draft.currency,
-																						)}
-																					</span>
-																				</div>
-																			</div>
-																			<div className="flex items-end @2xl:block">
-																				<button
-																					type="button"
-																					onClick={() =>
-																						removeLineItem(item.id)
-																					}
-																					className="inline-flex h-10 w-11 items-center justify-center rounded-md border border-rule bg-paper text-ink-2 transition-colors hover:bg-paper-2 hover:text-ink"
-																					aria-label="Remove line item"
-																				>
-																					<X className="h-4 w-4" />
-																				</button>
-																			</div>
-																		</div>
-																	</div>
-																</SortableLineItem>
-															))}
-														</SortableContext>
-													</DndContext>
-
-													<div className="flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-3">
-														<Button
-															type="button"
-															variant="ghost"
-															onClick={addLineItem}
-															className="h-10 rounded-md border border-rule bg-paper px-4 text-sm text-ink-2 hover:bg-paper-2 hover:text-ink"
-														>
-															<Plus className="mr-2 h-4 w-4" />
-															Add line item
-														</Button>
-														<div className="w-full max-w-[260px] space-y-2 rounded-md border border-rule bg-paper px-4 py-3">
-															<div className="flex items-center justify-between text-sm text-ink-2">
-																<span>Subtotal</span>
-																<span className="text-ink">
-																	{formatMoney(
-																		draft.compliance?.subtotal ?? 0,
-																		draft.currency,
-																	)}
-																</span>
-															</div>
-															{(draft.compliance?.totalTax ?? 0) > 0 ? (
-																<div className="flex items-center justify-between text-sm text-ink-2">
-																	<span>
-																		{draft.compliance?.taxLabel ?? "VAT"} (
-																		{draft.compliance?.taxRate ?? 0}%)
-																	</span>
-																	<span className="text-ink">
-																		{formatMoney(
-																			draft.compliance?.totalTax ?? 0,
-																			draft.currency,
-																		)}
-																	</span>
-																</div>
-															) : null}
-															{(draft.compliance?.withholdingTaxAmount ?? 0) >
-															0 ? (
-																<div className="flex items-center justify-between text-sm text-ink-2">
-																	<span>
-																		{draft.compliance?.withholdingTaxLabel ??
-																			"WHT"}{" "}
-																		({draft.compliance?.withholdingTaxRate ?? 0}
-																		%)
-																	</span>
-																	<span className="text-ink">
-																		-
-																		{formatMoney(
-																			draft.compliance?.withholdingTaxAmount ??
-																				0,
-																			draft.currency,
-																		)}
-																	</span>
-																</div>
-															) : null}
-															<div className="flex items-center justify-between border-t border-rule pt-2 text-sm">
-																<span className="text-ink-2">Net payable</span>
-																<span className="text-lg font-semibold text-ink">
-																	{formatMoney(
-																		invoiceTotal(draft),
-																		draft.currency,
-																	)}
-																</span>
-															</div>
-														</div>
-													</div>
-												</div>
-											</Section>
-										</>
-									) : (
-										<>
-											<DraftDocumentSummary draft={draft} />
-											{draft.status === "scheduled" ? (
-												<Section
-													title="Scheduled send"
-													subtitle="Change or cancel when this draft is sent."
-												>
-													<ScheduledSendControls
-														rescheduleAt={rescheduleAt}
-														onRescheduleAtChange={setRescheduleAt}
-														onReschedule={() => void onReschedule()}
-														onCancelSchedule={() => void onCancelSchedule()}
-													/>
-												</Section>
-											) : null}
-										</>
-									)}
+									<DraftDocumentSummary draft={draft} />
+									{draft.status === "scheduled" ? (
+										<Section
+											title="Scheduled send"
+											subtitle="Change or cancel when this draft is sent."
+										>
+											<ScheduledSendControls
+												rescheduleAt={rescheduleAt}
+												onRescheduleAtChange={setRescheduleAt}
+												onReschedule={() => void onReschedule()}
+												onCancelSchedule={() => void onCancelSchedule()}
+											/>
+										</Section>
+									) : null}
 
 									<div className="grid gap-6 @2xl:grid-cols-2">
 										<Section title="Status">
@@ -2680,63 +1506,7 @@ export function InvoiceDetailsSheet({
 										title="Notes"
 										subtitle="Use Bank Name, Account Name, and a 10-digit account number for Nigerian transfers."
 									>
-										{draftIssued ? (
-											!showNotes ? (
-												<Button
-													type="button"
-													variant="ghost"
-													onClick={() => setShowNotes(true)}
-													className="h-9 rounded-md border border-rule bg-paper px-4 text-sm text-ink-2 hover:bg-paper-2 hover:text-ink"
-												>
-													Add notes & payment instructions
-												</Button>
-											) : (
-												<div className="grid gap-4 @sm:grid-cols-2">
-													<Field label="Payment details">
-														<textarea
-															value={draft.paymentDetails ?? ""}
-															onChange={(event) =>
-																patchDraft((prev) => ({
-																	...prev,
-																	paymentDetails: event.target.value,
-																}))
-															}
-															className="min-h-32 w-full rounded-md border border-rule bg-paper px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-3"
-															placeholder={
-																"Bank Name: Zenith Bank\nAccount Name: Invoicly Studio\nAccount Number: 0123456789"
-															}
-														/>
-														{draft.currency.trim().toUpperCase() !== "NGN" ? (
-															<p className="mt-2 text-xs text-warn">
-																{NIGERIA_FOREIGN_CURRENCY_WARNING}
-															</p>
-														) : null}
-													</Field>
-													<div>
-														<span className="mb-2 block text-xs font-medium text-ink-2">
-															Internal note
-														</span>
-														<NotesEditor
-															key={draft.id}
-															initialContent={toEditorDoc(draft.notes)}
-															ariaLabel="Internal note"
-															onChange={(content) =>
-																patchDraft((prev) => ({
-																	...prev,
-																	notes:
-																		(content as EditorDoc | undefined) ??
-																		undefined,
-																}))
-															}
-															className="min-h-32 w-full rounded-md border border-rule bg-paper px-3 py-2 outline-none"
-															placeholder="Private context for the team"
-														/>
-													</div>
-												</div>
-											)
-										) : (
-											<DraftNotesReadOnly draft={draft} />
-										)}
+										<DraftNotesReadOnly draft={draft} />
 									</Section>
 
 									<Section title="Activity">
@@ -2772,39 +1542,8 @@ export function InvoiceDetailsSheet({
 								</div>
 							</div>
 
-							<div className="shrink-0 border-t border-rule bg-paper-2 px-6 py-4">
-								{draftIssued ? (
-									<div className="flex items-center justify-between gap-4">
-										<div className="text-sm text-ink-2">
-											{saving ? "Saving changes..." : ""}
-										</div>
-										<div className="flex items-center gap-3">
-											<Button
-												type="button"
-												variant="ghost"
-												onClick={onResetDraft}
-												className="h-10 rounded-md border border-rule bg-paper px-4 text-sm text-ink-2 hover:bg-paper-2 hover:text-ink"
-											>
-												Reset
-											</Button>
-											<Button
-												type="button"
-												onClick={onSaveDraft}
-												disabled={saving}
-												className="h-10 rounded-md bg-brand-hi px-4 text-sm font-medium text-brand-ink hover:brightness-90"
-											>
-												{saving ? (
-													<>
-														<Spinner size={16} className="mr-2" />
-														Saving
-													</>
-												) : (
-													"Save invoice"
-												)}
-											</Button>
-										</div>
-									</div>
-								) : (
+							{!draftIssued ? (
+								<div className="shrink-0 border-t border-rule bg-paper-2 px-6 py-4">
 									<div className="flex flex-wrap items-center justify-between gap-4">
 										<p className="text-sm text-ink-2">
 											This draft is read-only here. Open the composer to change
@@ -2818,27 +1557,14 @@ export function InvoiceDetailsSheet({
 											Edit invoice
 										</Button>
 									</div>
-								)}
-							</div>
+								</div>
+							) : null}
 						</>
 					) : (
 						<InvoiceDetailsLoader />
 					)}
 				</SheetContent>
 			</Sheet>
-			{savePillState !== "idle" ? (
-				<div className="pointer-events-none fixed bottom-6 left-1/2 z-[110] -translate-x-1/2">
-					<div
-						className={`inline-flex items-center rounded-md border px-3 py-1.5 text-[12px] font-medium shadow-[0_14px_30px_rgba(0,0,0,0.35)] ${
-							savePillState === "saved"
-								? "border-ok-line bg-ok-soft text-ok"
-								: "border-danger-line bg-danger-soft text-danger"
-						}`}
-					>
-						{savePillState === "saved" ? "Saved" : "Could not save"}
-					</div>
-				</div>
-			) : null}
 		</>
 	);
 }

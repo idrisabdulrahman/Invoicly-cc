@@ -399,7 +399,7 @@ function InvoiceDateField({
 					type="button"
 					variant="ghost"
 					aria-label={`${label}: ${formatDate(value, format)}`}
-					className="mt-1 inline-flex h-auto max-w-full items-center gap-2 border-0 bg-transparent p-0 font-mono text-[14px] text-ink hover:bg-transparent hover:text-ink-3"
+					className="mt-1 inline-flex h-auto max-w-full items-center gap-2 border-0 bg-transparent p-0 font-mono text-[13px] text-ink hover:bg-transparent hover:text-ink-3"
 				>
 					<span className="truncate">{formatDate(value, format)}</span>
 					<CalendarDays className="h-4 w-4 shrink-0 text-ink-3" />
@@ -2956,7 +2956,7 @@ export function CreateInvoicePanel({
 													}
 													className="text-[12px] text-ink-3"
 												/>
-												<div className="mt-1 font-mono text-[14px] text-ink">
+												<div className="mt-1 font-mono text-[13px] text-ink">
 													{invoiceNumber}
 												</div>
 											</div>

@@ -1,5 +1,10 @@
 export function toIsoDay(date: Date) {
-	return date.toISOString().slice(0, 10);
+	// Format the local calendar day; `toISOString()` shifts to UTC and turns
+	// e.g. 1 July 00:06 WAT into 30 June, skewing period windows by a day.
+	const year = date.getFullYear();
+	const month = String(date.getMonth() + 1).padStart(2, "0");
+	const day = String(date.getDate()).padStart(2, "0");
+	return `${year}-${month}-${day}`;
 }
 
 export type PeriodPreset = "last-6-months" | "year-to-date" | "last-12-months";

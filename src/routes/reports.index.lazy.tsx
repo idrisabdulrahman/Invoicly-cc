@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createLazyFileRoute, Link } from "@tanstack/react-router";
 import {
 	ArrowRight,
@@ -71,14 +71,20 @@ function compactNumber(value: number) {
 	}).format(Number.isFinite(value) ? value : 0);
 }
 
+// Soften the status colours toward paper so the bars read as paper marks
+// rather than bright blocks in both themes, while keeping >3:1 against paper.
+const BILLED_COLOR = "color-mix(in oklab, var(--hm-info) 84%, var(--hm-paper))";
+const COLLECTED_COLOR =
+	"color-mix(in oklab, var(--hm-ok) 84%, var(--hm-paper))";
+
 const barChartConfig = {
 	billedAmount: {
 		label: "Billed",
-		color: "var(--color-info)",
+		color: BILLED_COLOR,
 	},
 	collectedAmount: {
 		label: "Collected",
-		color: "var(--color-ok)",
+		color: COLLECTED_COLOR,
 	},
 } satisfies ChartConfig;
 
@@ -129,12 +135,12 @@ function RevenueTooltip({
 				<ChartTooltipRow
 					label="Billed"
 					value={formatMoney(Number(point.billedAmount ?? 0), currency)}
-					color="var(--color-info)"
+					color={BILLED_COLOR}
 				/>
 				<ChartTooltipRow
 					label="Collected"
 					value={formatMoney(Number(point.collectedAmount ?? 0), currency)}
-					color="var(--color-ok)"
+					color={COLLECTED_COLOR}
 				/>
 			</div>
 		</div>
@@ -156,7 +162,11 @@ function ReportsIndex() {
 		collectedAmount: true,
 	});
 	const window = useMemo(() => resolvePeriod(period), [period]);
-	const { data: report, isPending: isLoading } = useQuery({
+	const {
+		data: report,
+		isPending: isLoading,
+		isFetching,
+	} = useQuery({
 		queryKey: [
 			"supabase-revenue-report",
 			userId ?? "none",
@@ -172,6 +182,9 @@ function ReportsIndex() {
 			});
 		},
 		enabled: Boolean(client && userId),
+		// Keep the current report on screen while the next period loads so the
+		// layout does not collapse into a loader on every filter change.
+		placeholderData: keepPreviousData,
 	});
 	const currencies =
 		report?.currencySummaries.map((item) => item.currency) ?? [];
@@ -187,15 +200,34 @@ function ReportsIndex() {
 		(point) => point.currency === currency,
 	);
 	// Bucket labels are "YYYY-MM"; the bar chart needs short display labels.
+	// The report only returns months with activity, so fill every month in the
+	// selected window to keep the axis continuous instead of leaving gaps.
 	const chartData = useMemo(() => {
-		const rows = timeline.map((point) => {
-			const date = new Date(`${point.key}-01T00:00:00`);
+		const byMonth = new Map(timeline.map((point) => [point.key, point]));
+		const months: string[] = [];
+		const [fromYear, fromMonth] = window.from.split("-").map(Number);
+		const [toYear, toMonth] = window.to.split("-").map(Number);
+		if (fromYear && fromMonth && toYear && toMonth) {
+			let year = fromYear;
+			let month = fromMonth;
+			while (year < toYear || (year === toYear && month <= toMonth)) {
+				months.push(`${year}-${String(month).padStart(2, "0")}`);
+				month += 1;
+				if (month > 12) {
+					month = 1;
+					year += 1;
+				}
+			}
+		}
+		const keys =
+			months.length > 0 ? months : timeline.map((point) => point.key);
+		const rows = keys.map((key) => {
+			const point = byMonth.get(key);
+			const date = new Date(`${key}-01T00:00:00`);
 			return {
-				label: Number.isNaN(date.getTime())
-					? point.key
-					: monthYearFmt.format(date),
-				billedAmount: point.billedAmount,
-				collectedAmount: point.collectedAmount,
+				label: Number.isNaN(date.getTime()) ? key : monthYearFmt.format(date),
+				billedAmount: point?.billedAmount ?? 0,
+				collectedAmount: point?.collectedAmount ?? 0,
 			};
 		});
 		if (chartMode === "cumulative") {
@@ -208,7 +240,7 @@ function ReportsIndex() {
 			});
 		}
 		return rows;
-	}, [timeline, chartMode]);
+	}, [timeline, chartMode, window.from, window.to]);
 	const topCustomers = useMemo(
 		() =>
 			(report?.topCustomers ?? [])
@@ -237,7 +269,13 @@ function ReportsIndex() {
 	);
 
 	return (
-		<div className="mx-auto flex h-full w-full max-w-7xl flex-col gap-6">
+		<div
+			className="mx-auto flex h-full w-full max-w-7xl flex-col gap-6"
+			aria-busy={isFetching}
+		>
+			<p className="sr-only" role="status">
+				{isFetching && !isLoading ? "Updating report" : ""}
+			</p>
 			<header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
 				<div>
 					<h1 className="text-3xl font-semibold tracking-[-0.02em] text-ink">
@@ -297,7 +335,7 @@ function ReportsIndex() {
 				<PanelLoader label="Loading reports" />
 			) : (
 				<>
-					<KpiStrip>
+					<KpiStrip className="grid-cols-2">
 						<Kpi
 							label="Billed"
 							value={formatCompactMoney(summary.billedAmount, currency)}
@@ -338,12 +376,12 @@ function ReportsIndex() {
 						title="Revenue visualization"
 						sub={`${formatInvoiceDate(window.from)} – ${formatInvoiceDate(window.to)}`}
 					>
-						<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-							<div className="flex flex-wrap items-center gap-2">
+						<div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+							<div className="flex flex-wrap items-center gap-4">
 								{(
 									[
-										["billedAmount", "Billed", "var(--color-info)"],
-										["collectedAmount", "Collected", "var(--color-ok)"],
+										["billedAmount", "Billed", BILLED_COLOR],
+										["collectedAmount", "Collected", COLLECTED_COLOR],
 									] as const
 								).map(([key, label, color]) => {
 									const active = visibleSeries[key];
@@ -358,16 +396,14 @@ function ReportsIndex() {
 												}))
 											}
 											className={cn(
-												"inline-flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs transition-colors",
-												active
-													? "border-rule bg-paper-3 text-ink"
-													: "border-transparent text-ink-3",
+												"inline-flex items-center gap-2 rounded-sm py-1 text-[13px] transition-colors duration-150 ease-out",
+												active ? "text-ink" : "text-ink-3 hover:text-ink-2",
 											)}
 											aria-pressed={active}
 										>
 											<span
 												aria-hidden="true"
-												className="h-2 w-2 rounded-full"
+												className="h-2 w-2 rounded-[2px]"
 												style={{
 													backgroundColor: color,
 													opacity: active ? 1 : 0.3,
@@ -391,27 +427,33 @@ function ReportsIndex() {
 						</div>
 						<ChartContainer
 							config={barChartConfig}
-							className="aspect-[16/6] min-h-[240px] w-full"
+							className="aspect-auto h-[260px] w-full sm:h-[300px]"
 						>
 							<BarChart
 								accessibilityLayer
 								data={chartData}
-								margin={{ left: 8, right: 12, top: 8, bottom: 0 }}
+								barGap={3}
+								barCategoryGap="26%"
+								margin={{ left: 4, right: 8, top: 8, bottom: 0 }}
 							>
 								<CartesianGrid vertical={false} stroke="var(--chart-grid)" />
 								<XAxis
 									dataKey="label"
 									tickLine={false}
 									axisLine={false}
-									tickMargin={12}
+									tickMargin={10}
 									minTickGap={16}
-									tick={{ fontSize: 12 }}
+									tick={{ fontSize: 11 }}
 								/>
 								<YAxis
 									tickLine={false}
 									axisLine={false}
-									width={64}
-									tick={{ fontSize: 12 }}
+									width={60}
+									tickMargin={6}
+									tick={{
+										fontSize: 11,
+										fontFamily: "var(--hm-font-num)",
+									}}
 									tickFormatter={(value: number) =>
 										formatCompactMoney(value, currency)
 									}
@@ -424,16 +466,18 @@ function ReportsIndex() {
 									<Bar
 										dataKey="billedAmount"
 										fill="var(--color-billedAmount)"
-										radius={4}
-										maxBarSize={38}
+										radius={[3, 3, 0, 0]}
+										maxBarSize={22}
+										isAnimationActive={false}
 									/>
 								)}
 								{visibleSeries.collectedAmount && (
 									<Bar
 										dataKey="collectedAmount"
 										fill="var(--color-collectedAmount)"
-										radius={4}
-										maxBarSize={38}
+										radius={[3, 3, 0, 0]}
+										maxBarSize={22}
+										isAnimationActive={false}
 									/>
 								)}
 							</BarChart>
@@ -484,7 +528,7 @@ function ReportsIndex() {
 							</div>
 						</Panel>
 
-						<Panel title="Late payers" sub="Overdue">
+						<Panel title="Late payers" sub="Overdue" className="self-start">
 							{latePayers.length === 0 ? (
 								<EmptyState
 									icon={<Check />}

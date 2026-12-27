@@ -208,13 +208,17 @@ test.describe("settings surfaces", () => {
 			timeout: 30_000,
 		});
 
-		// Informational framing and the four in-page tabs.
+		// E-invoicing / NRS surfaces are flag-gated off by default
+		// (EINVOICING_ENABLED), so the compliance page must not show the
+		// authority disclaimer or the mock-sandbox note in a normal build.
 		await expect(
 			page.getByRole("note", { name: "Compliance disclaimer" }),
-		).toBeVisible();
+		).toHaveCount(0);
 		await expect(
 			page.getByRole("note", { name: "Mock sandbox environment" }),
-		).toBeVisible();
+		).toHaveCount(0);
+
+		// The four in-page tabs.
 		const tablist = page.getByRole("tablist");
 		await expect(tablist).toBeVisible();
 		await expect(page.getByRole("tab", { name: /^Overview/ })).toBeVisible();
@@ -319,10 +323,11 @@ test.describe("settings surfaces", () => {
 			await expect(page.getByRole("button", { name })).toBeVisible();
 		}
 
-		// The automatic-reminders toggle. READ-ONLY: toggling it auto-saves, so
-		// assert it exists and never click it.
+		// Scheduled scanning toggle. READ-ONLY: toggling it auto-saves, so assert
+		// it exists and never click it. The label stays distinct from automatic
+		// email delivery, which is a separate status shown below it.
 		await expect(
-			page.getByRole("switch", { name: /Automatic reminders are (on|off)/ }),
+			page.getByRole("switch", { name: /Scheduled scanning is (on|off)/ }),
 		).toBeVisible();
 
 		// Scan / Send queue buttons. Both mutate when clicked — assert only.

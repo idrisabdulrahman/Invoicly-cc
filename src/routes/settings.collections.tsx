@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+	ArrowRight,
 	CheckCircle2,
+	ChevronDown,
 	CircleAlert,
 	History,
 	Inbox,
@@ -53,8 +55,6 @@ type ReminderPolicyErrors = Partial<{
 }>;
 
 type QueueFilter = "ready" | "overdue" | "noemail" | "paused";
-
-const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
 function validateReminderPolicy(policy: {
 	daysBeforeDue: number;
@@ -181,6 +181,7 @@ function PaymentRemindersSettingsPage() {
 		null,
 	);
 	const [filter, setFilter] = useState<QueueFilter | null>(null);
+	const [showDrafts, setShowDrafts] = useState(false);
 	const timelineEnabled = selectedInvoiceId !== null;
 	const { data: timeline } = useQuery({
 		queryKey: [
@@ -293,24 +294,52 @@ function PaymentRemindersSettingsPage() {
 	});
 	const invoices = (collectionOverview?.invoices ?? []) as CollectionsInvoice[];
 
-	useEffect(() => {
-		if (selectedInvoiceId === null && invoices.length > 0) {
-			setSelectedInvoiceId(invoices[0].id);
-		}
-	}, [invoices, selectedInvoiceId]);
+	// Invoices that can actually be reminded come first — most overdue first,
+	// then soonest due — and never-sent drafts stay in their own quiet group.
+	const orderedInvoices = useMemo(
+		() => [...invoices].sort(compareQueueInvoices),
+		[invoices],
+	);
 
 	const filteredInvoices = useMemo(() => {
-		if (filter === null) return invoices;
+		if (filter === null) return orderedInvoices;
 		if (filter === "ready")
-			return invoices.filter((invoice) =>
+			return orderedInvoices.filter((invoice) =>
 				isActionable(invoice, policy.daysBeforeDue),
 			);
 		if (filter === "overdue")
-			return invoices.filter((invoice) => isOverdue(invoice));
+			return orderedInvoices.filter((invoice) => isOverdue(invoice));
 		if (filter === "noemail")
-			return invoices.filter((invoice) => isMissingEmail(invoice));
-		return invoices.filter((invoice) => isPausedOrManual(invoice));
-	}, [filter, invoices, policy.daysBeforeDue]);
+			return orderedInvoices.filter((invoice) => isMissingEmail(invoice));
+		return orderedInvoices.filter((invoice) => isPausedOrManual(invoice));
+	}, [filter, orderedInvoices, policy.daysBeforeDue]);
+
+	const activeQueueInvoices = useMemo(
+		() => filteredInvoices.filter((invoice) => invoice.status !== "draft"),
+		[filteredInvoices],
+	);
+	const draftQueueInvoices = useMemo(
+		() => filteredInvoices.filter((invoice) => invoice.status === "draft"),
+		[filteredInvoices],
+	);
+	const draftsExpanded =
+		draftQueueInvoices.length > 0 &&
+		(activeQueueInvoices.length === 0 || showDrafts);
+
+	// Keep the selection in step with the queue: prefer the first remindable
+	// invoice over a draft, and follow the KPI filters when one is active.
+	useEffect(() => {
+		const pool = filter === null ? orderedInvoices : filteredInvoices;
+		if (pool.length === 0) {
+			if (filter !== null && selectedInvoiceId !== null) {
+				setSelectedInvoiceId(null);
+			}
+			return;
+		}
+		if (!pool.some((invoice) => invoice.id === selectedInvoiceId)) {
+			setSelectedInvoiceId(pool[0].id);
+		}
+	}, [filter, filteredInvoices, orderedInvoices, selectedInvoiceId]);
 
 	const selectedInvoice = useMemo(
 		() => invoices.find((invoice) => invoice.id === selectedInvoiceId) ?? null,
@@ -380,6 +409,62 @@ function PaymentRemindersSettingsPage() {
 
 	const queueEmpty = invoices.length === 0;
 
+	const renderQueueRow = (invoice: CollectionsInvoice) => {
+		const overdue = isOverdue(invoice);
+		const missingEmail = isMissingEmail(invoice);
+		const paused = isPausedOrManual(invoice);
+		const draft = invoice.status === "draft";
+		const amount = invoiceAmount(invoice);
+		const dueLabel = dueDateLabel(invoice);
+		const selected = selectedInvoiceId === invoice.id;
+		return (
+			<li key={invoice.id}>
+				<button
+					type="button"
+					onClick={() => setSelectedInvoiceId(invoice.id)}
+					aria-current={selected ? "true" : undefined}
+					className={`flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-paper-2 ${
+						selected ? "bg-paper-3 shadow-[inset_2px_0_0_var(--hm-accent)]" : ""
+					}`}
+				>
+					<span className="min-w-0 flex-1">
+						<span className="block truncate font-mono text-[13px] font-medium text-ink">
+							{invoice.invoiceNumber}
+						</span>
+						<span className="mt-0.5 block truncate text-xs text-ink-3">
+							{invoice.customerName || "No customer yet"}
+						</span>
+						<span className="mt-1.5 flex flex-wrap gap-1.5">
+							{draft ? (
+								<StatusPill tone="mute">Draft</StatusPill>
+							) : overdue ? (
+								<StatusPill tone="bad">{daysOverdueLabel(invoice)}</StatusPill>
+							) : (
+								<StatusPill tone="mute">{dueLabel}</StatusPill>
+							)}
+							{missingEmail ? (
+								<StatusPill tone="warn">No email</StatusPill>
+							) : null}
+							{!draft && paused ? (
+								<StatusPill tone="info">Paused</StatusPill>
+							) : null}
+						</span>
+					</span>
+					<span className="flex-none text-right">
+						{amount !== null ? (
+							<span className="block font-num text-[13px] font-medium tabular-nums text-ink">
+								{formatMoney(amount)}
+							</span>
+						) : null}
+						<span className="mt-0.5 block text-[11px] text-ink-3">
+							due {formatInvoiceDate(invoice.dueDate)}
+						</span>
+					</span>
+				</button>
+			</li>
+		);
+	};
+
 	return (
 		<div className="mx-auto w-full max-w-6xl space-y-8 pb-8">
 			<div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -415,11 +500,10 @@ function PaymentRemindersSettingsPage() {
 			) : null}
 
 			<Callout tone="info" title="Status: scheduled scan.">
-				Invoicly scans sent, unpaid invoices on a schedule and queues the
-				reminders due under the schedule below. Automatic customer email sending
-				is an explicit opt-in, so queued reminders are delivered once background
-				sending is enabled or when you press Send queue. You can also run the
-				scan manually at any time.
+				Invoicly scans sent, unpaid invoices on a schedule and queues reminders
+				due under the schedule below. Email sending is opt-in: queued reminders
+				go out when background sending is enabled or when you press Send queue.
+				You can also run a scan manually at any time.
 			</Callout>
 
 			<Panel
@@ -447,7 +531,7 @@ function PaymentRemindersSettingsPage() {
 				)}
 			</Panel>
 
-			<KpiStrip>
+			<KpiStrip className="grid-cols-2">
 				<Kpi
 					label="Ready for scan"
 					value={String(reminderStats.actionableCount)}
@@ -846,7 +930,22 @@ function PaymentRemindersSettingsPage() {
 			<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
 				<Panel
 					title="Queue"
-					sub={`${filteredInvoices.length} invoice${filteredInvoices.length === 1 ? "" : "s"}`}
+					sub={
+						filter === null
+							? `${activeQueueInvoices.length} issued · ${draftQueueInvoices.length} draft${draftQueueInvoices.length === 1 ? "" : "s"}`
+							: `${filteredInvoices.length} of ${invoices.length} invoices`
+					}
+					actions={
+						filter ? (
+							<button
+								type="button"
+								onClick={() => setFilter(null)}
+								className="rounded-md border border-rule bg-paper-2 px-2 py-1 text-[11.5px] font-medium text-ink-2 transition-colors hover:bg-paper-3 hover:text-ink"
+							>
+								Clear filter
+							</button>
+						) : undefined
+					}
 				>
 					{overviewPending ? (
 						<div className="flex items-center gap-2 py-6 text-sm text-ink-3">
@@ -864,361 +963,409 @@ function PaymentRemindersSettingsPage() {
 							copy="No invoices match this view."
 						/>
 					) : (
-						<ul className="-m-2 space-y-1">
-							{filteredInvoices.map((invoice) => {
-								const overdue = isOverdue(invoice);
-								const missingEmail = isMissingEmail(invoice);
-								const paused = isPausedOrManual(invoice);
-								const draft = invoice.status === "draft";
-								const amount = invoiceAmount(invoice);
-								const dueLabel = dueDateLabel(invoice);
-								return (
-									<li key={invoice.id}>
+						<div className="space-y-3">
+							{activeQueueInvoices.length > 0 ? (
+								<ul className="space-y-1">
+									{activeQueueInvoices.map(renderQueueRow)}
+								</ul>
+							) : null}
+							{draftQueueInvoices.length > 0 ? (
+								<div
+									className={
+										activeQueueInvoices.length > 0
+											? "border-t border-rule pt-3"
+											: ""
+									}
+								>
+									{activeQueueInvoices.length > 0 ? (
 										<button
 											type="button"
-											onClick={() => setSelectedInvoiceId(invoice.id)}
-											aria-current={
-												selectedInvoiceId === invoice.id ? "true" : undefined
-											}
-											className={`flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-paper-2 ${
-												selectedInvoiceId === invoice.id ? "bg-paper-3" : ""
-											}`}
+											onClick={() => setShowDrafts((visible) => !visible)}
+											aria-expanded={draftsExpanded}
+											aria-controls="reminder-draft-queue"
+											className="flex w-full items-center justify-between gap-3 rounded-md px-2 py-2 text-left text-xs text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink-2"
 										>
-											<span className="min-w-0 flex-1">
-												<span className="block truncate font-mono text-[13px] font-medium text-ink">
-													{invoice.invoiceNumber}
-												</span>
-												<span className="mt-0.5 block truncate text-xs text-ink-3">
-													{invoice.customerName || "No customer yet"}
-												</span>
-												<span className="mt-1.5 flex flex-wrap gap-1.5">
-													{overdue ? (
-														<StatusPill tone="bad">
-															{daysOverdueLabel(invoice)}
-														</StatusPill>
-													) : (
-														<StatusPill tone="mute">{dueLabel}</StatusPill>
-													)}
-													{missingEmail ? (
-														<StatusPill tone="warn">No email</StatusPill>
-													) : null}
-													{draft ? (
-														<StatusPill tone="mute">Draft</StatusPill>
-													) : null}
-													{paused ? (
-														<StatusPill tone="info">Paused</StatusPill>
-													) : null}
+											<span>
+												<span className="font-medium text-ink-2">Drafts</span>
+												<span className="ml-1.5">
+													{draftQueueInvoices.length} · not reminded until sent
 												</span>
 											</span>
-											<span className="flex-none text-right">
-												{amount !== null ? (
-													<span className="block font-num text-[13px] font-medium tabular-nums text-ink">
-														{formatMoney(amount)}
-													</span>
-												) : null}
-												<span className="mt-0.5 block text-[11px] text-ink-3">
-													due {formatInvoiceDate(invoice.dueDate)}
-												</span>
-											</span>
+											<ChevronDown
+												aria-hidden="true"
+												className={`h-4 w-4 flex-none transition-transform duration-150 ${
+													draftsExpanded ? "rotate-180" : ""
+												}`}
+											/>
 										</button>
-									</li>
-								);
-							})}
-						</ul>
-					)}
-				</Panel>
-
-				<Panel title="Details">
-					{!selectedInvoice ? (
-						<EmptyState
-							icon={<MailCheck />}
-							title="Select an invoice"
-							copy="Its reminder actions and history appear here."
-						/>
-					) : (
-						<div className="space-y-6">
-							<div>
-								<div className="flex items-start justify-between gap-3">
-									<div className="min-w-0">
-										<p className="truncate font-mono text-sm font-medium text-ink">
-											{selectedInvoice.invoiceNumber}
-										</p>
-										<p className="mt-1 truncate text-xs text-ink-3">
-											{selectedInvoice.customerName || "No customer yet"}
-											{selectedInvoiceBuyerEmail
-												? ` · ${selectedInvoiceBuyerEmail}`
-												: ""}
-										</p>
-									</div>
-									{invoiceAmount(selectedInvoice) !== null ? (
-										<p className="flex-none font-num text-base font-medium tabular-nums text-ink">
-											{formatMoney(invoiceAmount(selectedInvoice) as number)}
-										</p>
-									) : null}
-								</div>
-								<div className="mt-3 flex flex-wrap gap-1.5">
-									{isOverdue(selectedInvoice) ? (
-										<StatusPill tone="bad">
-											{daysOverdueLabel(selectedInvoice)}
-										</StatusPill>
 									) : (
-										<StatusPill tone="mute">
-											{dueDateLabel(selectedInvoice)}
-										</StatusPill>
+										<p className="px-2 py-1 text-xs text-ink-3">
+											<span className="font-medium text-ink-2">Drafts</span>
+											<span className="ml-1.5">not reminded until sent</span>
+										</p>
 									)}
-									<StatusPill tone={selectedIsDraftUnsent ? "mute" : "info"}>
-										{selectedIsDraftUnsent ? "Draft" : "Sent"}
-									</StatusPill>
-									{selectedInvoice.reminder?.paused ? (
-										<StatusPill tone="info">Paused</StatusPill>
-									) : null}
-									{selectedInvoice.reminder?.escalationStatus ===
-									"manual_review" ? (
-										<StatusPill tone="warn">Manual review</StatusPill>
-									) : null}
-								</div>
-							</div>
-
-							{selectedMissingEmail ? (
-								<div key={selectedInvoice.id}>
-									<label
-										htmlFor="reminder-buyer-email"
-										className="mb-1.5 block text-xs font-medium text-ink-2"
-									>
-										Buyer email
-									</label>
-									<BuyerEmailCapture />
-									<p className="mt-1.5 text-[11.5px] text-ink-3">
-										email capture needs a server mutation (follow-up)
-									</p>
+									<div id="reminder-draft-queue">
+										{draftsExpanded ? (
+											<ul className="space-y-1">
+												{draftQueueInvoices.map(renderQueueRow)}
+											</ul>
+										) : null}
+									</div>
 								</div>
 							) : null}
-
-							<div>
-								<p className="mb-2 text-xs font-medium text-ink-2">Actions</p>
-								<div className="grid gap-2">
-									<Button
-										type="button"
-										className="bg-brand-hi text-brand-ink hover:brightness-90"
-										disabled={
-											readOnly ||
-											sendDisabledReason !== null ||
-											busyAction !== null
-										}
-										title={sendDisabledReason ?? undefined}
-										onClick={async () => {
-											if (!selectedInvoice) return;
-											setBusyAction("single");
-											try {
-												const result = await queueReminderEvent({
-													invoiceId: selectedInvoice.id,
-													stage: "before_due",
-													channel: "email",
-													meta: "Manual queue from payment reminders page",
-												});
-												if (result.skipped) {
-													const reason =
-														result.reason ?? "Reminder was skipped.";
-													setLastRunResult({
-														message: `${selectedInvoice.invoiceNumber}: ${reason}`,
-														ok: false,
-													});
-													toast({
-														title: "Reminder not queued",
-														description: reason,
-														variant: "error",
-													});
-													return;
-												}
-												setLastRunResult({
-													message: `${selectedInvoice.invoiceNumber} was queued for ${selectedInvoiceBuyerEmail}.`,
-													ok: true,
-												});
-												toast({
-													title: "Reminder queued for customer",
-													description: `${selectedInvoice.invoiceNumber} will send to ${selectedInvoiceBuyerEmail}.`,
-													variant: "success",
-												});
-											} finally {
-												setBusyAction(null);
-											}
-										}}
-									>
-										{busyAction === "single"
-											? "Queueing..."
-											: "Send reminder now"}
-									</Button>
-									{sendDisabledReason ? (
-										<p className="text-xs text-ink-3">{sendDisabledReason}</p>
-									) : null}
-									<Button
-										type="button"
-										variant="outline"
-										className="border-rule bg-transparent"
-										disabled={readOnly || busyAction !== null}
-										onClick={async () => {
-											if (!selectedInvoice) return;
-											if (selectedInvoice.reminder?.paused) {
-												setBusyAction("resume");
-												try {
-													await resumeReminders({
-														invoiceId: selectedInvoice.id,
-													});
-													setLastRunResult({
-														message: `Automatic reminders resumed for ${selectedInvoice.invoiceNumber}.`,
-														ok: true,
-													});
-													toast({
-														title: "Reminders resumed",
-														variant: "success",
-													});
-												} finally {
-													setBusyAction(null);
-												}
-												return;
-											}
-											setBusyAction("pause");
-											try {
-												await pauseReminders({
-													invoiceId: selectedInvoice.id,
-													note: note || undefined,
-												});
-												setLastRunResult({
-													message: `Automatic reminders paused for ${selectedInvoice.invoiceNumber}.`,
-													ok: true,
-												});
-												toast({
-													title: "Reminders paused",
-													variant: "success",
-												});
-											} finally {
-												setBusyAction(null);
-											}
-										}}
-									>
-										{busyAction === "pause"
-											? "Pausing..."
-											: busyAction === "resume"
-												? "Resuming..."
-												: selectedInvoice.reminder?.paused
-													? "Resume automatic"
-													: "Pause automatic"}
-									</Button>
-								</div>
-							</div>
-
-							<div>
-								<label
-									htmlFor="reminder-manual-note"
-									className="mb-1.5 block text-xs font-medium text-ink-2"
-								>
-									Manual follow-up
-								</label>
-								<Textarea
-									id="reminder-manual-note"
-									value={note}
-									onChange={(event) => setNote(event.target.value)}
-									placeholder="Note for your team, e.g. customer promised payment on Friday."
-									className="border-rule bg-paper"
-								/>
-								<Button
-									type="button"
-									variant="outline"
-									className="mt-2 border-rule bg-transparent"
-									disabled={
-										readOnly || note.trim().length === 0 || busyAction !== null
-									}
-									onClick={async () => {
-										if (!selectedInvoice) return;
-										setBusyAction("manual");
-										try {
-											await markManualException({
-												invoiceId: selectedInvoice.id,
-												note: note.trim(),
-											});
-											setLastRunResult({
-												message: `${selectedInvoice.invoiceNumber} was marked for manual follow-up.`,
-												ok: true,
-											});
-											toast({
-												title: "Marked for manual review",
-												variant: "success",
-											});
-										} finally {
-											setBusyAction(null);
-										}
-									}}
-								>
-									{busyAction === "manual"
-										? "Marking..."
-										: "Mark for manual follow-up"}
-								</Button>
-							</div>
-
-							<div>
-								<p className="mb-2 text-xs font-medium text-ink-2">Activity</p>
-								{(timeline ?? []).length === 0 ? (
-									<EmptyState
-										icon={<History />}
-										title="No reminder activity yet"
-										copy="Every reminder and note appears here with its exact date."
-										dashed
-									/>
-								) : (
-									<ol className="space-y-3">
-										{(timeline ?? []).map((event) => (
-											<li
-												key={event._id}
-												className="flex gap-3 rounded-md border border-rule bg-paper-2 px-4 py-3"
-											>
-												<span
-													aria-hidden="true"
-													className="mt-1.5 size-2 flex-none rounded-full bg-brand"
-												/>
-												<div className="min-w-0 flex-1">
-													<div className="flex flex-wrap items-center justify-between gap-2">
-														<p className="text-sm font-medium capitalize text-ink">
-															{event.stage.replaceAll("_", " ")}
-														</p>
-														<StatusPill
-															tone={
-																event.status === "sent"
-																	? "ok"
-																	: event.status === "failed"
-																		? "bad"
-																		: "mute"
-															}
-														>
-															{event.status}
-														</StatusPill>
-													</div>
-													<p className="mt-1 text-xs text-ink-3">
-														{event.channel}
-														{event.meta ? ` • ${event.meta}` : ""}
-													</p>
-													<p
-														className="mt-1 text-xs text-ink-3"
-														title={formatExactDateTime(
-															event.sentAt ??
-																event.scheduledFor ??
-																event.createdAt,
-														)}
-													>
-														{formatInvoiceDate(
-															event.sentAt ??
-																event.scheduledFor ??
-																event.createdAt,
-														)}
-													</p>
-												</div>
-											</li>
-										))}
-									</ol>
-								)}
-							</div>
 						</div>
 					)}
 				</Panel>
+
+				<div className="lg:sticky lg:top-4">
+					<Panel title="Details">
+						{!selectedInvoice ? (
+							<EmptyState
+								icon={<MailCheck />}
+								title="Select an invoice"
+								copy="Its reminder actions and history appear here."
+							/>
+						) : (
+							<div className="space-y-5">
+								<div>
+									<div className="flex items-start justify-between gap-3">
+										<div className="min-w-0">
+											<p className="truncate font-mono text-sm font-medium text-ink">
+												{selectedInvoice.invoiceNumber}
+											</p>
+											<p className="mt-1 truncate text-xs text-ink-3">
+												{selectedInvoice.customerName || "No customer yet"}
+											</p>
+											{selectedInvoiceBuyerEmail ? (
+												<p className="mt-0.5 truncate text-xs text-ink-3">
+													{selectedInvoiceBuyerEmail}
+												</p>
+											) : selectedIsDraftUnsent ? (
+												<p className="mt-0.5 truncate text-xs text-ink-3">
+													No buyer email yet
+												</p>
+											) : null}
+										</div>
+										{invoiceAmount(selectedInvoice) !== null ? (
+											<p className="flex-none font-num text-base font-medium tabular-nums text-ink">
+												{formatMoney(invoiceAmount(selectedInvoice) as number)}
+											</p>
+										) : null}
+									</div>
+									<div className="mt-3 flex flex-wrap items-center gap-1.5">
+										{selectedIsDraftUnsent ? (
+											<StatusPill tone="mute">Draft</StatusPill>
+										) : (
+											<>
+												{isOverdue(selectedInvoice) ? (
+													<StatusPill tone="bad">
+														{daysOverdueLabel(selectedInvoice)}
+													</StatusPill>
+												) : (
+													<StatusPill tone="mute">
+														{dueDateLabel(selectedInvoice)}
+													</StatusPill>
+												)}
+												<StatusPill tone="info">Sent</StatusPill>
+											</>
+										)}
+										{selectedInvoice.reminder?.paused ? (
+											<StatusPill tone="info">Paused</StatusPill>
+										) : null}
+										{selectedInvoice.reminder?.escalationStatus ===
+										"manual_review" ? (
+											<StatusPill tone="warn">Manual review</StatusPill>
+										) : null}
+										<span className="ml-1 text-xs text-ink-3">
+											Due {formatInvoiceDate(selectedInvoice.dueDate)}
+										</span>
+									</div>
+								</div>
+
+								{selectedMissingEmail ? (
+									<div
+										key={selectedInvoice.id}
+										className="rounded-md border border-warn-line bg-paper-2 px-3.5 py-3"
+									>
+										<p className="text-[13px] font-medium text-ink">
+											Buyer email missing
+										</p>
+										<p className="mt-1 text-xs leading-5 text-ink-3">
+											Reminders can&apos;t be sent until this invoice has a
+											buyer email. Add one on the invoice to enable reminders.
+										</p>
+										<Link
+											to="/invoices"
+											className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-brand-hi underline-offset-2 hover:underline"
+										>
+											Open invoices
+											<ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+										</Link>
+									</div>
+								) : null}
+
+								{selectedIsDraftUnsent ? (
+									<div className="rounded-md border border-rule bg-paper-2 px-3.5 py-3 text-xs leading-5 text-ink-2">
+										This invoice is still a draft. Send it from Invoices to turn
+										on payment reminders for it.
+									</div>
+								) : null}
+
+								{!selectedIsDraftUnsent ? (
+									<div>
+										<p className="mb-2 text-xs font-medium text-ink-2">
+											Actions
+										</p>
+										<div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+											<Button
+												type="button"
+												className="w-full bg-brand-hi text-brand-ink hover:brightness-90 sm:w-auto"
+												disabled={
+													readOnly ||
+													sendDisabledReason !== null ||
+													busyAction !== null
+												}
+												title={sendDisabledReason ?? undefined}
+												onClick={async () => {
+													if (!selectedInvoice) return;
+													setBusyAction("single");
+													try {
+														const result = await queueReminderEvent({
+															invoiceId: selectedInvoice.id,
+															stage: "before_due",
+															channel: "email",
+															meta: "Manual queue from payment reminders page",
+														});
+														if (result.skipped) {
+															const reason =
+																result.reason ?? "Reminder was skipped.";
+															setLastRunResult({
+																message: `${selectedInvoice.invoiceNumber}: ${reason}`,
+																ok: false,
+															});
+															toast({
+																title: "Reminder not queued",
+																description: reason,
+																variant: "error",
+															});
+															return;
+														}
+														setLastRunResult({
+															message: `${selectedInvoice.invoiceNumber} was queued for ${selectedInvoiceBuyerEmail}.`,
+															ok: true,
+														});
+														toast({
+															title: "Reminder queued for customer",
+															description: `${selectedInvoice.invoiceNumber} will send to ${selectedInvoiceBuyerEmail}.`,
+															variant: "success",
+														});
+													} finally {
+														setBusyAction(null);
+													}
+												}}
+											>
+												{busyAction === "single"
+													? "Queueing..."
+													: "Send reminder now"}
+											</Button>
+											<Button
+												type="button"
+												variant="outline"
+												className="w-full border-rule bg-paper sm:w-auto"
+												disabled={readOnly || busyAction !== null}
+												onClick={async () => {
+													if (!selectedInvoice) return;
+													if (selectedInvoice.reminder?.paused) {
+														setBusyAction("resume");
+														try {
+															await resumeReminders({
+																invoiceId: selectedInvoice.id,
+															});
+															setLastRunResult({
+																message: `Automatic reminders resumed for ${selectedInvoice.invoiceNumber}.`,
+																ok: true,
+															});
+															toast({
+																title: "Reminders resumed",
+																variant: "success",
+															});
+														} finally {
+															setBusyAction(null);
+														}
+														return;
+													}
+													setBusyAction("pause");
+													try {
+														await pauseReminders({
+															invoiceId: selectedInvoice.id,
+															note: note || undefined,
+														});
+														setLastRunResult({
+															message: `Automatic reminders paused for ${selectedInvoice.invoiceNumber}.`,
+															ok: true,
+														});
+														toast({
+															title: "Reminders paused",
+															variant: "success",
+														});
+													} finally {
+														setBusyAction(null);
+													}
+												}}
+											>
+												{busyAction === "pause"
+													? "Pausing..."
+													: busyAction === "resume"
+														? "Resuming..."
+														: selectedInvoice.reminder?.paused
+															? "Resume automatic"
+															: "Pause automatic"}
+											</Button>
+										</div>
+										{sendDisabledReason ? (
+											<p className="mt-2 text-xs text-ink-3">
+												{sendDisabledReason}
+											</p>
+										) : null}
+									</div>
+								) : null}
+
+								{!selectedIsDraftUnsent ? (
+									<div>
+										<label
+											htmlFor="reminder-manual-note"
+											className="mb-1.5 block text-xs font-medium text-ink-2"
+										>
+											Manual follow-up
+										</label>
+										<Textarea
+											id="reminder-manual-note"
+											value={note}
+											onChange={(event) => setNote(event.target.value)}
+											placeholder="Note for your team, e.g. customer promised payment on Friday."
+											rows={2}
+											className="border-rule bg-paper"
+										/>
+										<div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+											<p className="text-[11.5px] text-ink-3">
+												Only visible to your team.
+											</p>
+											<Button
+												type="button"
+												variant="outline"
+												className="w-full border-rule bg-paper sm:w-auto"
+												disabled={
+													readOnly ||
+													note.trim().length === 0 ||
+													busyAction !== null
+												}
+												onClick={async () => {
+													if (!selectedInvoice) return;
+													setBusyAction("manual");
+													try {
+														await markManualException({
+															invoiceId: selectedInvoice.id,
+															note: note.trim(),
+														});
+														setLastRunResult({
+															message: `${selectedInvoice.invoiceNumber} was marked for manual follow-up.`,
+															ok: true,
+														});
+														toast({
+															title: "Marked for manual review",
+															variant: "success",
+														});
+													} finally {
+														setBusyAction(null);
+													}
+												}}
+											>
+												{busyAction === "manual"
+													? "Marking..."
+													: "Mark for manual follow-up"}
+											</Button>
+										</div>
+									</div>
+								) : null}
+
+								{!selectedIsDraftUnsent || (timeline ?? []).length > 0 ? (
+									<div>
+										<p className="mb-2 text-xs font-medium text-ink-2">
+											Activity
+										</p>
+										{(timeline ?? []).length === 0 ? (
+											<div className="flex items-start gap-3 rounded-md border border-rule bg-paper-2 px-3.5 py-3">
+												<History
+													aria-hidden="true"
+													className="mt-0.5 h-4 w-4 flex-none text-ink-3"
+												/>
+												<div className="min-w-0">
+													<p className="text-[13px] font-medium text-ink">
+														No reminder activity yet
+													</p>
+													<p className="mt-0.5 text-xs leading-5 text-ink-3">
+														Every reminder and note appears here with its exact
+														date.
+													</p>
+												</div>
+											</div>
+										) : (
+											<ol className="space-y-2.5">
+												{(timeline ?? []).map((event) => (
+													<li
+														key={event._id}
+														className="flex gap-3 rounded-md border border-rule bg-paper-2 px-4 py-3"
+													>
+														<span
+															aria-hidden="true"
+															className="mt-1.5 size-2 flex-none rounded-full bg-brand"
+														/>
+														<div className="min-w-0 flex-1">
+															<div className="flex flex-wrap items-center justify-between gap-2">
+																<p className="text-sm font-medium capitalize text-ink">
+																	{event.stage.replaceAll("_", " ")}
+																</p>
+																<StatusPill
+																	tone={
+																		event.status === "sent"
+																			? "ok"
+																			: event.status === "failed"
+																				? "bad"
+																				: "mute"
+																	}
+																>
+																	{event.status}
+																</StatusPill>
+															</div>
+															<p className="mt-1 text-xs text-ink-3">
+																{event.channel}
+																{event.meta ? ` • ${event.meta}` : ""}
+															</p>
+															<p
+																className="mt-1 text-xs text-ink-3"
+																title={formatExactDateTime(
+																	event.sentAt ??
+																		event.scheduledFor ??
+																		event.createdAt,
+																)}
+															>
+																{formatInvoiceDate(
+																	event.sentAt ??
+																		event.scheduledFor ??
+																		event.createdAt,
+																)}
+															</p>
+														</div>
+													</li>
+												))}
+											</ol>
+										)}
+									</div>
+								) : null}
+							</div>
+						)}
+					</Panel>
+				</div>
 			</div>
 		</div>
 	);
@@ -1333,6 +1480,19 @@ function isActionable(invoice: CollectionsInvoice, daysBeforeDue: number) {
 	);
 }
 
+// Queue order: remindable issued invoices first (most overdue first, then
+// soonest due), never-sent drafts after in the server's newest-first order.
+function compareQueueInvoices(a: CollectionsInvoice, b: CollectionsInvoice) {
+	const aDraft = a.status === "draft";
+	const bDraft = b.status === "draft";
+	if (aDraft !== bDraft) return aDraft ? 1 : -1;
+	if (aDraft) return 0;
+	if (a.overdue !== b.overdue) return a.overdue ? -1 : 1;
+	const aDue = parseDueDate(a.dueDate)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+	const bDue = parseDueDate(b.dueDate)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+	return aDue - bDue;
+}
+
 function daysOverdueLabel(invoice: CollectionsInvoice) {
 	const dueDate = parseDueDate(invoice.dueDate);
 	if (!dueDate) return "Overdue";
@@ -1349,46 +1509,9 @@ function dueDateLabel(invoice: CollectionsInvoice) {
 	const days = Math.ceil(
 		(dueDate.getTime() - startOfToday().getTime()) / (24 * 60 * 60 * 1000),
 	);
-	if (days < 0) return "Overdue";
+	if (days < 0) return `Due ${formatInvoiceDate(invoice.dueDate)}`;
 	if (days === 0) return "Due today";
 	return `Due in ${days} day${days === 1 ? "" : "s"}`;
-}
-
-function BuyerEmailCapture() {
-	const [draft, setDraft] = useState("");
-	const invalid = draft.trim() !== "" && !EMAIL_PATTERN.test(draft.trim());
-	return (
-		<div>
-			<div className="flex flex-col gap-2 sm:flex-row">
-				<Input
-					id="reminder-buyer-email"
-					type="email"
-					autoComplete="off"
-					placeholder="name@company.com"
-					value={draft}
-					aria-invalid={invalid}
-					onChange={(event) => setDraft(event.target.value)}
-					className={`${invalid ? "border-danger" : "border-rule"} bg-paper`}
-				/>
-				<Button
-					type="button"
-					className="bg-brand-hi text-brand-ink hover:brightness-90 sm:flex-none"
-					disabled
-					title="email capture needs a server mutation (follow-up)"
-				>
-					Save
-				</Button>
-			</div>
-			{invalid ? (
-				<p role="alert" className="mt-1.5 text-[11.5px] text-danger">
-					Enter a valid email address.
-				</p>
-			) : null}
-			<p className="mt-1.5 text-[11.5px] text-ink-3">
-				Reminders can&apos;t be queued for this invoice until it has an email.
-			</p>
-		</div>
-	);
 }
 
 function formatExactDateTime(value: string | number | Date) {

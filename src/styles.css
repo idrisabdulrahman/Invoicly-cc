@@ -953,7 +953,11 @@ body {
   --hm-font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
   --hm-font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
   --hm-font-label: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --hm-font-num: "IBM Plex Sans Condensed", ui-sans-serif, system-ui, sans-serif;
+  /* Inter's latin-ext subset carries U+20A6 (₦); both numeral faces below
+   * omit that glyph, so keeping Inter in the stack stops the Naira sign
+   * falling through to a device monospace without it (tofu on Android). */
+  --hm-font-num: "IBM Plex Sans Condensed", "Inter", ui-sans-serif, system-ui,
+    sans-serif;
 
   --hm-r-card: 12px;
   --hm-r-btn: 8px;
@@ -1117,7 +1121,9 @@ body {
   --hm-font-display: "Instrument Sans", "Geist Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
   --hm-font-body: "Instrument Sans", "Geist Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
   --hm-font-label: "Instrument Sans", "Geist Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --hm-font-num: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Geist Mono's latin subset also lacks ₦; Inter supplies it per-glyph. */
+  --hm-font-num: "Geist Mono", "Inter", ui-monospace, SFMono-Regular, Menlo,
+    monospace;
 
   /* radii — the mock's r-lg / r-md / r-sm */
   --hm-r-card: 14px;
@@ -1523,13 +1529,68 @@ body {
   color: var(--hm-ink-2);
 }
 
+.hm-wordmark {
+  height: 1.9em;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+@media (max-width: 359px) {
+  .hm-wordmark {
+    height: 1.65em;
+  }
+}
+
+.hm-nav-cta {
+  white-space: nowrap;
+}
+
+/* Single-row header menu toggle. 44px touch target; label appears at sm+. */
+.hm-menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  box-sizing: border-box;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 0.65rem;
+  border: 1px solid var(--hm-rule);
+  border-radius: var(--hm-r-btn);
+  background: var(--hm-paper);
+  color: var(--hm-ink);
+  cursor: pointer;
+  list-style: none;
+  touch-action: manipulation;
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out;
+}
+
+.hm-menu-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.hm-menu-toggle:hover {
+  background: var(--hm-paper-3);
+  border-color: var(--hm-rule);
+}
+
+.hm-menu-toggle:focus-visible {
+  outline: 2px solid var(--hm-focus);
+  outline-offset: 2px;
+}
+
 .hm-mobile-menu {
   position: absolute;
-  inset-inline: 0.75rem;
-  top: calc(100% - 0.75rem);
+  right: 0.75rem;
+  left: auto;
+  top: calc(100% + 0.4rem);
   z-index: 50;
   display: grid;
   gap: 0.25rem;
+  width: min(20rem, calc(100vw - 1.5rem));
   padding: 0.5rem;
   border: 1px solid var(--hm-rule);
   border-radius: var(--hm-r-card);
@@ -2194,11 +2255,20 @@ body {
 /* ── Opening instrument ──────────────────────────────────────────────────── */
 
 .ts-instrument {
-  --ts-nav-height: 4.5rem;
+  /* Zero by default: the sticky header sits in normal flow above the hero on
+   * touch/reduced-motion, so only the breathing room is needed. */
+  --ts-nav-height: 0px;
   max-width: var(--ts-max);
   margin-inline: auto;
-  padding: calc(var(--ts-nav-height) + clamp(3.5rem, 8vw, 6.5rem))
+  padding: calc(var(--ts-nav-height) + clamp(2.5rem, 6vw, 5rem))
     var(--ts-side) clamp(4rem, 7vw, 6.5rem);
+}
+
+/* ScrollSmoother makes #smooth-wrapper fixed only when smoothing is active
+ * (desktop pointer, motion allowed). Only then does the hero begin under the
+ * sticky header and need the nav height added to its top padding. */
+.ts-has-smoother .ts-instrument {
+  --ts-nav-height: 4.75rem;
 }
 
 .ts-context {
@@ -2354,6 +2424,29 @@ body {
   cursor: not-allowed;
   opacity: 0.55;
   filter: grayscale(1);
+}
+
+/* Header CTA stays on the single mobile row: compact under sm, full size from
+ * sm up, and one notch smaller under 360px so the lockup + toggle still fit. */
+.hm .hm-nav-cta {
+  min-block-size: 2.75rem;
+  padding: 0.6em 1em;
+  font-size: 0.875rem;
+}
+
+@media (min-width: 640px) {
+  .hm .hm-nav-cta {
+    min-block-size: 3.125em;
+    padding: 0.78em 1.42em;
+    font-size: clamp(0.9375rem, 1.1vw, 1.0625rem);
+  }
+}
+
+@media (max-width: 359px) {
+  .hm .hm-nav-cta {
+    padding: 0.55em 0.8em;
+    font-size: 0.8125rem;
+  }
 }
 
 .hm-skip-link {
@@ -3376,14 +3469,6 @@ body {
 }
 
 /* ── Responsive ──────────────────────────────────────────────────────────── */
-
-@media (max-width: 1023px) {
-  .ts-instrument {
-    /* The two-row mobile header is sticky above ScrollSmoother's fixed wrapper;
-       reserve its measured height so the hero starts below the bar. */
-    --ts-nav-height: 8rem;
-  }
-}
 
 @media (max-width: 980px) {
   .ts-section__intro,

@@ -8,12 +8,13 @@ import {
 	Check,
 	FileText,
 	LockKeyhole,
+	Menu,
 	Plug,
 	ReceiptText,
 	ShieldCheck,
 	Users,
 } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { useMarketingMotion } from "#/components/marketing/useMarketingMotion";
 
 export type MarketingFeature = {
@@ -94,16 +95,20 @@ export function Wordmark() {
 				alt="Invoicly"
 				width={584}
 				height={152}
-				// object-contain: if a narrow viewport squeezes the box, the
-				// lockup scales down as a whole instead of squashing.
-				className="w-auto object-contain"
-				style={{ height: "1.9em" }}
+				// Height lives in CSS (`em`, so it follows the app text-size
+				// setting) with a smaller step under 360px; object-contain
+				// keeps a squeezed box from squashing the lockup.
+				className="hm-wordmark"
 			/>
 		</Link>
 	);
 }
 
 export function MarketingNav() {
+	const closeMobileMenu = (event: MouseEvent<HTMLAnchorElement>) => {
+		event.currentTarget.closest("details")?.removeAttribute("open");
+	};
+
 	return (
 		<header
 			id="nav"
@@ -116,7 +121,7 @@ export function MarketingNav() {
 			<a href="#main" className="hm-skip-link">
 				Skip to content
 			</a>
-			<div className="mx-auto flex min-h-16 w-full max-w-6xl items-center gap-5 px-5 py-3 lg:px-8">
+			<div className="mx-auto flex min-h-16 w-full max-w-6xl items-center gap-2 px-4 py-3 sm:gap-4 sm:px-5 lg:px-8">
 				<Wordmark />
 
 				<nav className="ml-2 hidden items-center gap-1 lg:flex">
@@ -131,39 +136,48 @@ export function MarketingNav() {
 					))}
 				</nav>
 
-				<div className="ml-auto flex items-center gap-2">
+				<div className="ml-auto flex items-center gap-1.5 sm:gap-2">
 					<Link to="/auth" className="hm-label hidden px-3 py-2 sm:block">
 						Sign in
 					</Link>
-					<Link to="/auth" search={{ mode: "sign-up" }} className="ts-button">
+					<Link
+						to="/auth"
+						search={{ mode: "sign-up" }}
+						className="ts-button hm-nav-cta"
+					>
 						Start free trial
 					</Link>
+					{/* Single-row mobile header: the menu toggle sits beside the CTA
+					    instead of owning a second row, so the sticky bar stays one
+					    64-70px line at every width. The panel is absolutely
+					    positioned against the sticky header (see styles.css). */}
+					<details className="lg:hidden">
+						<summary className="hm-menu-toggle hm-label">
+							<Menu aria-hidden="true" className="h-[18px] w-[18px]" />
+							<span className="sr-only sm:not-sr-only">Menu</span>
+						</summary>
+						<div className="hm-mobile-menu">
+							{primaryNav.map((item) => (
+								<Link
+									key={item.label}
+									to={item.to}
+									className="hm-navlink flex min-h-11 items-center rounded-lg px-3 hover:bg-[var(--hm-paper-3)]"
+									onClick={closeMobileMenu}
+								>
+									{item.label}
+								</Link>
+							))}
+							<Link
+								to="/auth"
+								className="hm-navlink flex min-h-11 items-center rounded-lg px-3 hover:bg-[var(--hm-paper-3)] sm:hidden"
+								onClick={closeMobileMenu}
+							>
+								Sign in
+							</Link>
+						</div>
+					</details>
 				</div>
 			</div>
-
-			<details className="relative px-5 pb-3 lg:hidden">
-				{/* design/landing.html has no mobile menu — it drops `.nav-links`
-				    outright. We keep one so section links stay reachable under
-				    1024px, sized to a 44px touch target instead of the reference's
-				    28px `.eyebrow` chip. */}
-				<summary className="hm-label inline-flex min-h-11 w-fit cursor-pointer list-none items-center rounded-full border border-[var(--hm-accent-line)] bg-[var(--hm-accent-soft)] px-4 text-[var(--hm-accent-on-soft)]">
-					Menu
-				</summary>
-				<div className="hm-mobile-menu">
-					{primaryNav.map((item) => (
-						<Link
-							key={item.label}
-							to={item.to}
-							className="hm-navlink flex min-h-11 items-center rounded-lg px-3 hover:bg-[var(--hm-paper-3)]"
-							onClick={(event) => {
-								event.currentTarget.closest("details")?.removeAttribute("open");
-							}}
-						>
-							{item.label}
-						</Link>
-					))}
-				</div>
-			</details>
 		</header>
 	);
 }

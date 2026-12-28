@@ -108,6 +108,7 @@ export function useLandingMotion(
 					const previousRestoration = history.scrollRestoration;
 					history.scrollRestoration = "manual";
 
+					const wrapper = document.getElementById("smooth-wrapper");
 					const smoother = ScrollSmoother.create({
 						wrapper: "#smooth-wrapper",
 						content: "#smooth-content",
@@ -123,6 +124,19 @@ export function useLandingMotion(
 						normalizeScroll: false,
 					});
 					smootherRef.current = smoother;
+
+					// The hero only needs to clear the sticky nav when the smoother
+					// has actually taken the wrapper out of flow (desktop, motion
+					// allowed). On touch / reduced motion the header already sits in
+					// normal flow above the lander, so adding the offset would
+					// double-count its height and leave a huge blank gap.
+					const smootherFixed =
+						wrapper !== null &&
+						window.getComputedStyle(wrapper).position === "fixed";
+					containerRef.current?.classList.toggle(
+						"ts-has-smoother",
+						smootherFixed,
+					);
 
 					// The hero headline rises via the CSS `ts-title-rise`
 					// animation from first paint, so GSAP never has to hide or
@@ -230,6 +244,7 @@ export function useLandingMotion(
 						window.removeEventListener("load", onLoad);
 						for (const cleanup of magnetCleanups) cleanup();
 						smootherRef.current = null;
+						containerRef.current?.classList.remove("ts-has-smoother");
 						smoother.kill();
 						history.scrollRestoration = previousRestoration;
 					};
@@ -242,6 +257,7 @@ export function useLandingMotion(
 		return () => {
 			cancelled = true;
 			smootherRef.current = null;
+			containerRef.current?.classList.remove("ts-has-smoother");
 			ctx?.revert();
 		};
 	}, [ready, containerRef]);

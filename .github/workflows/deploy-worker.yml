@@ -1,0 +1,78 @@
+name: Deploy Worker
+
+# Deploys the `invoicly` Cloudflare Worker (https://invoicly.cv) from main.
+# The password-hasher Durable Object (deploy/password-hasher) is NOT deployed
+# here; it must already exist in the account, as wrangler.jsonc notes.
+#
+# Required repository configuration (Settings -> Secrets and variables -> Actions):
+#   Secrets:   CLOUDFLARE_API_TOKEN (Workers Scripts: Edit), CLOUDFLARE_ACCOUNT_ID
+#   Variables: VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY,
+#              VITE_EINVOICING_ENABLED ("false" on the live site)
+# Runtime secrets (DATABASE_URL, BETTER_AUTH_SECRET, ...) live on the Worker and
+# are preserved across deploys by Wrangler (keepSecrets).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time: queue a newer run instead of cancelling one mid-upload.
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy invoicly Worker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.32.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Fail before building if any deploy input is unset: a missing VITE_*
+      # variable would otherwise produce a Worker that builds but cannot reach
+      # Supabase in the browser.
+      - name: Check deploy configuration
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_EINVOICING_ENABLED: ${{ vars.VITE_EINVOICING_ENABLED }}
+        run: |
+          missing=0
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY VITE_EINVOICING_ENABLED; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing $name: add it under Settings -> Secrets and variables -> Actions."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Build Worker
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_EINVOICING_ENABLED: ${{ vars.VITE_EINVOICING_ENABLED }}
+        run: pnpm build:worker
+
+      - name: Deploy Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          command: deploy

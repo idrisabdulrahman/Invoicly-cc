@@ -87,7 +87,7 @@ function CompliancePage() {
 			<SplitSection
 				kicker="Finance review"
 				title="Compliance support, not legal advice."
-				body="Invoicly helps structure invoice data for Nigerian finance workflows. Confirm VAT, WHT, and filing treatment with your accountant or tax advisor."
+				body="Invoicly helps structure invoice data for Nigerian finance workflows. E-invoicing is switched off by default: it is not offered to users, not NRS-certified, and does not submit invoices to the NRS or MBS. Confirm VAT, WHT, and filing treatment with your accountant or tax advisor."
 				points={[
 					"Flag missing seller or buyer tax IDs.",
 					"Show manual tax and WHT override warnings.",

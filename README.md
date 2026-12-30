@@ -25,7 +25,7 @@ Invoicly keeps the everyday work around an invoice together:
 - Create standard, pro-forma, credit-note, and debit-note documents with customer and product details.
 - Review line items, tax categories, totals, payment terms, and due dates before delivery.
 - Share a customer-safe invoice page, download a PDF, or send an invoice by email.
-- Track payments, collect online through Bachs where the seller has connected an account, and see what remains outstanding.
+- Track payments, collect online through Bachs where the workspace is enabled for the pilot, and see what remains outstanding.
 - Record part payments against an invoice, and let a buyer mark an invoice as paid by transfer for you to confirm.
 - Schedule reminders and recurring invoices, then review the reminder and delivery history.
 - Keep clients, products, and a sales pipeline; log expenses; review reports and per-client statements.
@@ -36,7 +36,7 @@ Invoicly keeps the everyday work around an invoice together:
 A public invoice can be paid two independent ways:
 
 - **Bank transfer to the seller's own account.** The seller's bank details appear on the invoice; the buyer transfers directly and taps "I've paid", which the seller confirms. No processor is involved.
-- **Online collection through Bachs.** Where the workspace has a connected Bachs account, the invoice offers a "Pay invoice by bank transfer" button. Bachs hosts the checkout, takes an NGN bank transfer, and a webhook settles the invoice. The money collects into the seller's Bachs balance and is paid out to their bank; Bachs charges ₦50 per NGN payout. Invoicly takes no commission.
+- **Online collection through Bachs (pilot).** Bank transfer collection is in pilot and switches on per workspace as Bachs accounts are verified. Where the workspace has been enabled with a connected Bachs account, the invoice offers a "Pay invoice by bank transfer" button. Bachs hosts the checkout, takes an NGN bank transfer, and a webhook settles the invoice. The money collects into the seller's Bachs balance and is paid out to their bank; Bachs charges ₦50 per NGN payout. Invoicly takes no commission.
 
 Per-seller accounts live in `workspace_payment_accounts` (one connected account per workspace). `BACHS_SINGLE_ACCOUNT_MODE` is a development-only flag that permits the single account in the env set, bound to one workspace.
 
@@ -108,13 +108,13 @@ The live Supabase tests need a separately configured test project and are not ru
 
 ## Project status
 
-Invoicly is live at [invoicly.cv](https://invoicly.cv). Invoicing, delivery, reminders, recurring invoices, compliance fields, exports, team roles, and AI drafting are shipped. Online collection through Bachs is built per seller and requires a seller to connect their own Bachs account; the single-account pilot path is behind `BACHS_SINGLE_ACCOUNT_MODE`.
+Invoicly is live at [invoicly.cv](https://invoicly.cv). Invoicing, delivery, reminders, recurring invoices, compliance fields, exports, team roles, and AI drafting are shipped. Online collection through Bachs is in pilot and switches on per workspace as Bachs accounts are verified; it requires a connected Bachs account, and the single-account pilot path is behind `BACHS_SINGLE_ACCOUNT_MODE`.
 
 Invoicly stays focused on invoicing, billing, payments, customers, delivery, Nigerian tax context, and lightweight product tools that support selling. It is not an ERP, warehouse, procurement, or payroll system.
 
 ## Contributing
 
-Before changing product behavior, read [AGENTS.md](AGENTS.md), the task prompt in `prompts/`, and the relevant section of the docs. Keep tests on mocks; do not send real invoices, email, or provider requests from tests.
+Before changing product behavior, read the relevant section of the docs under `docs/`. Keep tests on mocks; do not send real invoices, email, or provider requests from tests.
 
 ## License
 

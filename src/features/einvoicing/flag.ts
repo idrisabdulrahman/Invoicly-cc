@@ -13,7 +13,7 @@
  * deployment that enables the feature.
  */
 
-const TRUTHY = new Set(["1", "true", "yes", "on"]);
+const TRUTHY = new Set(["1", "true", "on", "yes"]);
 
 /** Truthiness parse shared by the client flag and the server reader. */
 export function parseFeatureFlag(value: unknown): boolean {

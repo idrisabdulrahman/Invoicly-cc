@@ -32,17 +32,16 @@ function readRoute(name: string) {
 	return readFileSync(new URL(`../../routes/${name}`, import.meta.url), "utf8");
 }
 
-/* Every route a member of the public can reach without signing in. Owner
- * decision 2026-12-16: the e-invoicing / NRS work continues in the tree behind
- * EINVOICING_ENABLED, but users are told nothing about it — so these surfaces
- * must not mention the authority at all, not even to disclaim it. */
+/* Every route a member of the public can reach without signing in, except
+ * /compliance. Owner decision 2026-12-16 kept the e-invoicing / NRS work
+ * behind EINVOICING_ENABLED and out of marketing copy; the compliance page now
+ * states plainly that e-invoicing is switched off and not NRS-certified. */
 const PUBLIC_MARKETING_ROUTES = [
 	"index.tsx",
 	"index.lazy.tsx",
 	"features.tsx",
 	"pricing.tsx",
 	"reminders.tsx",
-	"compliance.tsx",
 	"security.tsx",
 	"terms.tsx",
 ];
@@ -84,6 +83,10 @@ describe("NRS honesty claims (e-invoicing SPEC A1-A3)", () => {
 		for (const route of PUBLIC_MARKETING_ROUTES) {
 			expect(readRoute(route), route).not.toMatch(/\bNRS\b|\bMBS\b/);
 		}
+		// /compliance only names the authority to disclaim it.
+		expect(readRoute("compliance.tsx")).toContain(
+			"E-invoicing is switched off by default: it is not offered to users, not NRS-certified, and does not submit invoices to the NRS or MBS.",
+		);
 	});
 
 	it("keeps the flag-gated in-app disclaimer so a mock can never read as real", () => {

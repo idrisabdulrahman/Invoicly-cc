@@ -52,6 +52,9 @@ const config = defineConfig({
 		chunkSizeWarningLimit: 1000, // raises the warning threshold to 1MB
 		rollupOptions: {
 			output: {
+				// Name built assets with hex hashes so each build gets a clean
+				// asset namespace instead of reusing earlier base64-named files.
+				hashCharacters: "hex",
 				manualChunks(id) {
 					if (id.includes("node_modules")) {
 						if (
